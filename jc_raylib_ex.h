@@ -12,7 +12,13 @@
  *
  */
 #include "raylib/raymath.h"
+#include "TextEngine.h"
+#include "RayNamedColors.h"
 #include <cmath>
+#include <new>
+#include "HudDrawingApi.h"
+void CompactExtraFontCharsByBudget();
+bool ReloadFont();
 #define clrequ(c1, c2)	(ColorToInt(c1)==ColorToInt(c2))
 
 RLColor g_back_color{ BLACK };
@@ -75,7 +81,7 @@ void setcolor(RLColor color)
 {
 	g_fore_color = color;
 }
-inline RLColor getcolor()
+RLColor getcolor()
 {
 	return g_fore_color;
 }
@@ -132,15 +138,24 @@ inline void api_sleep(int ms)
 //#define DARKGREEN RAYRGB(0,100,0)
 
 //蓝系列
-#define POWDERBLUE RAYRGB(176,224,230)
+#ifndef AQUA
 #define AQUA RAYRGB(0,0xFC,0xFC)
+#endif
+
+#ifndef ROYALBLUE
 #define ROYALBLUE RAYRGB(65,105,225)
+#endif
+
+#ifndef CYAN
+#define CYAN RAYRGB(0,0xA8,0xA8)
+#endif
+
 #define STEELBLUE RAYRGB(70,130,180)
 #define CADETBLUE RAYRGB(95,158,160)
+#define POWDERBLUE RAYRGB(176,224,230)
 #define LIGHTBLUE1 RAYRGB(191,239,255)
 #define LIGHTCYAN1 RAYRGB(224,255,255)
 #define TURQUOISE RAYRGB(64,224,208)	//青色 
-#define CYAN RAYRGB(0,0xA8,0xA8)
 
 //粉紫系列
 //#define PINK RAYRGB(255,105,180)
@@ -301,7 +316,7 @@ RLColor WMAPI StepAddColor(RLColor startColor, RLColor endColor, int value) {
 #define WVC_OMEGA 13.0
 #define WVC_PHASE0 0
 clock_t lastWvBeg = 0;
-inline RLColor WaveColor(RLColor originClr, float phi = 0.0f) {	//originClr将成为最大值
+RLColor WaveColor(RLColor originClr, float phi) {	//originClr将成为最大值
 	//闪烁的颜色 赋予游戏文字灵性
 	short val = WVC_AMP * sin(WVC_OMEGA * ((clock() - lastWvBeg) / 1000.0) + WVC_PHASE0 + phi) - WVC_AMP * 2;
 	short r = RAYGET_R(originClr) + val, g = RAYGET_G(originClr) + val, b = RAYGET_B(originClr) + val;
@@ -400,7 +415,7 @@ RLColor SlightVariant(const RLColor& base, double jitter /*= 0.06*/) {
 }
 
 // 模板函数：计算正弦颜色并将其映射到指定范围
-RLColor SinColor(RLColor colorA, RLColor colorB, clock_t periodTime = 2000L, float phase0 = 0.0f) {
+RLColor SinColor(RLColor colorA, RLColor colorB, clock_t periodTime /*= 2000L*/, float phase0 /*= 0.0f*/) {
 	//// 获取当前时间
 	//clock_t currentTime = clock();
 
@@ -569,9 +584,10 @@ int textwidth(const char* str, int fs/* = 0*/, float spacing /*= g_spacing*/)
 		fs = g_fs > 0 ? g_fs : 12;
 	if (0.0f == spacing || !std::isfinite(spacing))
 		spacing = g_spacing;
-	RLFont font = g.font;
-	if (!RLIsFontValid(font))
-		font = RLGetFontDefault();
+	RLVector2 msdfMeasured{};
+	if (JcTextEngineMeasureUtf8(str, static_cast<float>(fs), spacing, &msdfMeasured))
+		return static_cast<int>(std::ceil(msdfMeasured.x));
+	RLFont font = ResolveTextFontForDraw();
 	// glyphs 为空时（例如从后台线程调用，字体尚未加载到当前上下文）
 	// 回退到字符数估算，避免 RLMeasureTextEx 访问空指针崩溃（读取 0x00000010）
 	if (font.glyphs == nullptr)
@@ -579,7 +595,7 @@ int textwidth(const char* str, int fs/* = 0*/, float spacing /*= g_spacing*/)
 	return RLMeasureTextEx(font, str, fs, spacing).x;
 	//return TextLength(str) * (g_fs + g_spacing);
 }
-inline int textheight(...)
+int textheight(...)
 {
 	return g_fs;
 	//return MeasureTextEx(g.font, str, g_fs, g_spacing).y;
@@ -733,7 +749,71 @@ RLRectangle ZoomingRect(const RLRectangle& rt, double rate)
 	return rt2;
 }
 
-void CheckExtraFontChars(const string& s)
+int CurrentExtraFontCharsBucket()
+{
+	if (!g.extra_chars_bucket_stack.empty())
+		return g.extra_chars_bucket_stack.back();
+	return FONT_EXTRA_BUCKET_MISC;
+}
+
+void StartExtraFontCharsScope(int bucket)
+{
+	g.extra_chars_bucket_stack.push_back(bucket);
+}
+
+void EndExtraFontCharsScope()
+{
+	if (!g.extra_chars_bucket_stack.empty())
+		g.extra_chars_bucket_stack.pop_back();
+}
+
+struct ExtraFontCharsScope {
+	ExtraFontCharsScope(int bucket) { StartExtraFontCharsScope(bucket); }
+	~ExtraFontCharsScope() { EndExtraFontCharsScope(); }
+};
+
+void ProcessPendingExtraFontChars()
+{
+	if (g.thr_main_id != 0 && GetCurrentThreadId() != g.thr_main_id) return;
+	if (g.extra_chars_codepoints_buffer.empty()) return;
+	string mode = GET_COMBOBOX(g.config.gui_config["Font Reload Policy (for Non-ASCII)"]).get<string>();
+	if (mode.find("Deny") != string::npos) return;
+	if (g.config.gui_config.contains("Font Reload Cooldown (ms)")
+		&& clock() - g.lastFontReload < g.config.gui_config["Font Reload Cooldown (ms)"].get<long>()) return;
+
+	vector<int> prevCodepoints = g.extra_chars_codepoints;
+	unordered_set<int> prevCodepointSet = g.extra_chars_codepoints_set;
+	unordered_set<int> prevStaticCodepoints = g.extra_chars_static_codepoints;
+	unordered_map<int, clock_t> prevLastSeen = g.extra_chars_codepoint_last_seen;
+	unordered_map<int, int> prevBuckets = g.extra_chars_codepoint_bucket;
+	string prevExtraChars = g.extra_chars;
+
+	int garbage = 0;
+	clock_t reloadTs = clock();
+	while (!g.extra_chars_codepoints_buffer.empty()) {
+		int cp = g.extra_chars_codepoints_buffer.front();
+		g.extra_chars_codepoints_buffer.pop_front();
+		if (cp <= 0 || cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF)) continue;
+		g.AddExtraChar(cp, RLCodepointToUTF8(cp, &garbage));
+		g.extra_chars_codepoint_last_seen[cp] = reloadTs;
+	}
+
+	CompactExtraFontCharsByBudget();
+	g.lastFontReload = reloadTs;
+	RLSetTraceLogLevel(RL_E_LOG_ERROR);
+	bool reloaded = ReloadFont();
+	RLSetTraceLogLevel(g.log_level);
+	if (!reloaded) {
+		g.extra_chars_codepoints = move(prevCodepoints);
+		g.extra_chars_codepoints_set = move(prevCodepointSet);
+		g.extra_chars_static_codepoints = move(prevStaticCodepoints);
+		g.extra_chars_codepoint_last_seen = move(prevLastSeen);
+		g.extra_chars_codepoint_bucket = move(prevBuckets);
+		g.extra_chars = move(prevExtraChars);
+	}
+}
+
+void CheckExtraFontCharsEx(const string& s, int bucket, bool pinStatic = false)
 {
 	if (g.thr_main_id != 0 && GetCurrentThreadId() != g.thr_main_id) {
 		return; // Font reload/unload must only happen on main render thread
@@ -741,21 +821,8 @@ void CheckExtraFontChars(const string& s)
 	string mode = GET_COMBOBOX(g.config.gui_config["Font Reload Policy (for Non-ASCII)"]).get<string>();
 	if (mode.find("Deny") != string::npos)
 		return;		// 拒绝检查重载字体
-	long autoUnloadMaxCount = 12000L;
-	if (g.config.config_config.contains("Auto Unload Front Extra Font Chars Max Count")) {
-		try {
-			autoUnloadMaxCount = max<long>(0L, g.config.config_config["Auto Unload Front Extra Font Chars Max Count"].get<long>());
-		}
-		catch (...) {}
-	}
-	// Hard safety cap: prevents oversized glyph atlas from long-running lyric sessions.
-	if (autoUnloadMaxCount > 6000L) {
-		autoUnloadMaxCount = 6000L;
-	}
 	int garbage;
 	//<!> UTF-8
-	bool changed{ false };
-	list<int> codePoints;
 
 	for (size_t i = 0; i < s.length(); ++i)
 	{
@@ -780,6 +847,12 @@ void CheckExtraFontChars(const string& s)
 				i += n - 1;
 				continue;
 			}
+			g.extra_chars_codepoint_last_seen[codePoint] = clock();
+			if (g.extra_chars_static_codepoints.find(codePoint) == g.extra_chars_static_codepoints.end())
+				g.extra_chars_codepoint_bucket[codePoint] = bucket;
+			if (pinStatic) {
+				g.extra_chars_static_codepoints.insert(codePoint);
+			}
 
 			bool notfound = (g.extra_chars_codepoints_set.find(codePoint) == g.extra_chars_codepoints_set.end());
 
@@ -796,8 +869,6 @@ void CheckExtraFontChars(const string& s)
 			{
 				//g.notify.WarningMessage("AddExtraChar, codepoint = " + str(codePoint) + " utf8str = " + str(CodepointToUTF8(codePoint, &garbage)));
 
-				changed = true;
-
 				//DebugLog("ADD CODEPOINT="+str(codePoint)+" CHAR="+s.substr(i, 3)+ '\n');
 				g.extra_chars_codepoints_buffer.push_back(codePoint);
 			}
@@ -808,41 +879,31 @@ void CheckExtraFontChars(const string& s)
 		}
 	}
 
-	if (changed || !g.extra_chars_codepoints_buffer.empty())
-	{
-		if (g.config.gui_config.contains("Font Reload Cooldown (ms)") && clock() - g.lastFontReload < g.config.gui_config["Font Reload Cooldown (ms)"].get<long>()) {
-			return;
-		}
+}
 
-		while (!g.extra_chars_codepoints_buffer.empty()) {
-			int cp = g.extra_chars_codepoints_buffer.front();
-			g.extra_chars_codepoints_buffer.pop_front();
-			if (cp <= 0 || cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF)) {
-				continue;
-			}
-			g.AddExtraChar(cp, RLCodepointToUTF8(cp, &garbage));
-		}
+void CheckExtraFontChars(const string& s, bool pinStatic)
+{
+	CheckExtraFontCharsEx(s, CurrentExtraFontCharsBucket(), pinStatic);
+}
 
-		if (autoUnloadMaxCount > 0L && (long)g.extra_chars_codepoints.size() > autoUnloadMaxCount) {
-			size_t removeCount = g.extra_chars_codepoints.size() - (size_t)autoUnloadMaxCount;
-			if (removeCount > 0 && removeCount <= g.extra_chars_codepoints.size()) {
-				g.extra_chars_codepoints.erase(g.extra_chars_codepoints.begin(), g.extra_chars_codepoints.begin() + removeCount);
-				g.extra_chars_codepoints_set.clear();
-				g.extra_chars_codepoints_set.insert(g.extra_chars_codepoints.begin(), g.extra_chars_codepoints.end());
-				g.extra_chars.clear();
-				for (int cp : g.extra_chars_codepoints) {
-					g.extra_chars += RLCodepointToUTF8(cp, &garbage);
-				}
-			}
-		}
-			
+void CheckLyricsFontChars(const string& s)
+{
+	CheckExtraFontCharsEx(s, FONT_EXTRA_BUCKET_LYRICS, false);
+}
 
-		g.lastFontReload = clock();
-		// Suppress transient font glyph warnings during hot-reload to avoid console spam.
-		RLSetTraceLogLevel(RL_E_LOG_ERROR);
-		ReloadFont();
-		RLSetTraceLogLevel(g.log_level);
-	}
+void CheckTranslationFontChars(const string& s)
+{
+	CheckExtraFontCharsEx(s, FONT_EXTRA_BUCKET_TRANSLATION, false);
+}
+
+void CheckChatFontChars(const string& s)
+{
+	CheckExtraFontCharsEx(s, FONT_EXTRA_BUCKET_CHAT, false);
+}
+
+void CheckGameFontChars(const string& s)
+{
+	CheckExtraFontCharsEx(s, FONT_EXTRA_BUCKET_GAME, false);
 }
 
 // 已废弃
@@ -850,8 +911,13 @@ void CheckExtraFontChars(const string& s)
 
 void outtextxy(int x, int y, const char* text)
 {
-	CheckExtraFontChars(text);
-	RLDrawTextEx(g.font, text, MakeVector2((x), (y)), g_fs, g_spacing, g_fore_color);
+	if (JcTextEngineDrawUtf8(text, static_cast<float>(x), static_cast<float>(y),
+		static_cast<float>(g_fs), g_spacing, g_fore_color)) {
+		return;
+	}
+	if (!JcTextEngineUseMsdf())
+		CheckExtraFontChars(text, false);
+	RLDrawTextEx(ResolveTextFontForDraw(), text, MakeVector2((x), (y)), g_fs, g_spacing, g_fore_color);
 }
 int xyprintf(int x, int y, const char* szFormat, ...)
 {
@@ -863,8 +929,12 @@ int xyprintf(int x, int y, const char* szFormat, ...)
 	va_end(va);
 	//DrawText(buffer, x, y, g_fs, g_fore_color);
 
-	CheckExtraFontChars(buffer);
-	RLDrawTextEx(g.font, buffer, MakeVector2((x), (y)), g_fs, g_spacing, g_fore_color);
+	if (!JcTextEngineDrawUtf8(buffer, static_cast<float>(x), static_cast<float>(y),
+		static_cast<float>(g_fs), g_spacing, g_fore_color)) {
+		if (!JcTextEngineUseMsdf())
+			CheckExtraFontChars(buffer, false);
+		RLDrawTextEx(ResolveTextFontForDraw(), buffer, MakeVector2((x), (y)), g_fs, g_spacing, g_fore_color);
+	}
 	return ret;
 }
 void glowprint(
@@ -875,43 +945,56 @@ void glowprint(
 	const char* text
 )
 {
-	CheckExtraFontChars(text);
+	static bool allocationWarningLogged = false;
+	try {
+		CheckExtraFontChars(text, false);
+		RLFont drawFont = ResolveTextFontForDraw();
 
-	static const RLVector2 dirs[] = {
-	{ 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 },
-	{ 1, 1 }, { -1, 1 }, { 1, -1 }, { -1, -1 }
-	};
+		static const RLVector2 dirs[] = {
+		{ 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 },
+		{ 1, 1 }, { -1, 1 }, { 1, -1 }, { -1, -1 }
+		};
 
-	for (int r = radius; r > 0; r--)
-	{
-		float t = (float)r / radius;
-		float falloff = (1.0f - t);
-		falloff *= falloff;
-
-		RLColor c = glowColor;
-		c.a = (unsigned char)(glowColor.a * falloff);
-
-		for (auto& d : dirs)
+		for (int r = radius; r > 0; r--)
 		{
-			RLDrawTextEx(
-				g.font,
-				text,
-				{ x + d.x * r, y + d.y * r },
-				g_fs,
-				g_spacing,
-				c
-			);
+			float t = (float)r / radius;
+			float falloff = (1.0f - t);
+			falloff *= falloff;
+
+			RLColor c = glowColor;
+			c.a = (unsigned char)(glowColor.a * falloff);
+
+			for (auto& d : dirs)
+			{
+				RLDrawTextEx(
+					drawFont,
+					text,
+					{ x + d.x * r, y + d.y * r },
+					g_fs,
+					g_spacing,
+					c
+				);
+			}
+		}
+
+		RLDrawTextEx(
+			drawFont,
+			text,
+			MakeVector2(x, y),
+			g_fs,
+			g_spacing,
+			g_fore_color
+		);
+	}
+	catch (const std::bad_alloc&) {
+		if (!allocationWarningLogged) {
+			allocationWarningLogged = true;
+			try {
+				DebugWarning("Text glow rendering skipped after memory allocation failure");
+			}
+			catch (...) {}
 		}
 	}
-
-	RLDrawTextEx(
-		g.font,
-		text,
-		MakeVector2(x, y),
-		g_fs,
-		g_spacing,
-		g_fore_color
-	);
 }
 
 void glowprintf(
@@ -963,7 +1046,8 @@ void glowprint_rotate(
 	const char* text
 )
 {
-	CheckExtraFontChars(text);
+	CheckExtraFontChars(text, false);
+	RLFont drawFont = ResolveTextFontForDraw();
 
 	static const RLVector2 dirs[] = {
 		{ 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 },
@@ -972,6 +1056,13 @@ void glowprint_rotate(
 
 	int w = textwidth(text, g_fs, g_spacing);
 	RLVector2 origin = { w / 2.0f, g_fs / 2.0f };
+	auto drawRotated = [&](RLVector2 position, RLColor color) {
+		if (!JcTextEngineDrawUtf8Pro(text, position, origin, rotation,
+			(float)g_fs, g_spacing, color)) {
+			RLDrawTextPro(drawFont, text, position, origin, rotation,
+				g_fs, g_spacing, color);
+		}
+	};
 
 	// 预计算旋转
 	float rad = rotation * DEG2RAD;
@@ -999,30 +1090,12 @@ void glowprint_rotate(
 				ox * sn + oy * cs
 			};
 
-			RLDrawTextPro(
-				g.font,
-				text,
-				{ x + offset.x, y + offset.y },
-				origin,
-				rotation,
-				g_fs,
-				g_spacing,
-				c
-			);
+			drawRotated({ x + offset.x, y + offset.y }, c);
 		}
 	}
 
 	// 正常文字
-	RLDrawTextPro(
-		g.font,
-		text,
-		MakeVector2(x, y),
-		origin,
-		rotation,
-		g_fs,
-		g_spacing,
-		g_fore_color
-	);
+	drawRotated(MakeVector2(x, y), g_fore_color);
 }
 int glowprintf_rotate(
 	int x,
@@ -1076,7 +1149,7 @@ int flowprintf(int x, int y, bool flow, float phase0, const char* szFormat, ...)
 	va_end(va);
 	//DrawText(buffer, x, y, g_fs, g_fore_color);
 
-	CheckExtraFontChars(buffer);
+	CheckExtraFontChars(buffer, false);
 	if (ModuleOn(PowerSaving) && MODBOOL("Power Saving", "Weak Rendering")) {
 		flow = false;
 	}
@@ -1085,7 +1158,7 @@ int flowprintf(int x, int y, bool flow, float phase0, const char* szFormat, ...)
 		g.flow.RLDrawText(buffer, x, y, g_fs, g_fore_color);
 	}
 	else {
-		RLDrawTextEx(g.font, buffer, MakeVector2((x), (y)), g_fs, g_spacing, g_fore_color);
+		RLDrawTextEx(ResolveTextFontForDraw(), buffer, MakeVector2((x), (y)), g_fs, g_spacing, g_fore_color);
 	}
 	return ret;
 }
@@ -1098,7 +1171,7 @@ int flowprintf_rotate(int x, int y, bool flow, float phase0, float rotation, con
 	va_end(va);
 	//DrawText(buffer, x, y, g_fs, g_fore_color);
 
-	CheckExtraFontChars(buffer);
+	CheckExtraFontChars(buffer, false);
 	if (ModuleOn(PowerSaving) && MODBOOL("Power Saving", "Weak Rendering")) {
 		flow = false;
 	}
@@ -1108,7 +1181,11 @@ int flowprintf_rotate(int x, int y, bool flow, float phase0, float rotation, con
 	}
 	else {
 		int w = textwidth(buffer, g_fs, g_spacing);
-		RLDrawTextPro(g.font, buffer, MakeVector2((x), (y)), {w / 2.0f, g_fs / 2.0f}, rotation, g_fs, g_spacing, g_fore_color);
+		if (!JcTextEngineDrawUtf8Pro(buffer, MakeVector2((x), (y)),
+			{ w / 2.0f, g_fs / 2.0f }, rotation, (float)g_fs, g_spacing, g_fore_color)) {
+			RLDrawTextPro(ResolveTextFontForDraw(), buffer, MakeVector2((x), (y)),
+				{w / 2.0f, g_fs / 2.0f}, rotation, g_fs, g_spacing, g_fore_color);
+		}
 	}
 	return ret;
 }
@@ -1146,20 +1223,21 @@ void scrollouttextxy(int x, int y, int w, const char* text)
 	static double offset = 0.0;      // 单调增加，不循环
 
 	std::string s0(text);
+	CheckExtraFontChars(s0, false);
 
-	float textWidth = RLMeasureTextEx(g.font, s0.c_str(), g_fs, g_spacing).x;
+	RLFont drawFont = ResolveTextFontForDraw();
+	float textWidth = RLMeasureTextEx(drawFont, s0.c_str(), g_fs, g_spacing).x;
 
 	if (textWidth <= w)
 	{
-		CheckExtraFontChars(s0);
-		RLDrawTextEx(g.font, s0.c_str(), RLVector2{ (float)x, (float)y }, g_fs, g_spacing, g_fore_color);
+		RLDrawTextEx(drawFont, s0.c_str(), RLVector2{ (float)x, (float)y }, g_fs, g_spacing, g_fore_color);
 		return;
 	}
 
 	std::string spaces(space_cnt, ' ');
 	std::string segment = s0 + spaces;
 
-	float segWidth = RLMeasureTextEx(g.font, segment.c_str(), g_fs, g_spacing).x;
+	float segWidth = RLMeasureTextEx(drawFont, segment.c_str(), g_fs, g_spacing).x;
 
 	//float speed = 60.0f; // 像素/秒，可调整
 
@@ -1175,13 +1253,11 @@ void scrollouttextxy(int x, int y, int w, const char* text)
 	// 第一个片段绘制位置
 	float startX = x - fx;
 
-	CheckExtraFontChars(segment);
-
 	// 画至少 3 份，保证完全覆盖裁剪区域
 	for (int i = 0; i < 3; i++)
 	{
 		float drawX = startX + i * segWidth;
-		RLDrawTextEx(g.font, segment.c_str(),
+		RLDrawTextEx(drawFont, segment.c_str(),
 			RLVector2{ drawX, (float)y },
 			g_fs, g_spacing, g_fore_color);
 	}
@@ -1212,9 +1288,9 @@ int xyprintf(RLImage* pimg, int x, int y, const char* szFormat, ...)
 	va_end(va);
 	//DrawText(buffer, x, y, g_fs, g_fore_color);
 
-	CheckExtraFontChars(buffer);
+	CheckExtraFontChars(buffer, false);
 	//DrawTextEx(g.font, buffer, MakeVector2(x, y), g_fs, g_spacing, g_fore_color);
-	RLImageDrawTextEx(pimg, g.font, buffer, MakeVector2(x, y), g_fs, g_spacing, g_fore_color);
+	RLImageDrawTextEx(pimg, ResolveTextFontForDraw(), buffer, MakeVector2(x, y), g_fs, g_spacing, g_fore_color);
 	return ret;
 }
 
@@ -1225,9 +1301,14 @@ short KnowItsLen(u_char c) {
 	return ret;
 }
 
-void WMAPI midprinty(const string& strText, int y, int left = 0, int right = g.uix)
+void WMAPI midprinty(const string& strText, int y, int left, int right)
 {
 	xyprintf((left + right) / 2.0 - textwidth(strText.c_str()) / 2.0, y, "%s", strText.c_str());
+}
+
+int HudViewportWidth()
+{
+	return g.uix;
 }
 
 void WMAPI scrollmidprinty(const string& strText, int y, int w, int left = 0, int right = g.uix)
@@ -1235,7 +1316,7 @@ void WMAPI scrollmidprinty(const string& strText, int y, int w, int left = 0, in
 	scrollouttextxy((left + right) / 2.0 - min(w, textwidth(strText.c_str())) / 2.0, y, w, strText.c_str());
 }
 #define _OFFSET_X 0
-void WMAPI midprinty_shadow(const string& strText, int y, int midx = g.uix / 2, int shadow_distance = 1)
+void WMAPI midprinty_shadow(const string& strText, int y, int midx, int shadow_distance)
 {
 	RLColor color = getcolor();
 	setcolor(GetTextShadowColor(color));
@@ -1262,7 +1343,7 @@ void WMAPI scrollmidprinty_shadow(const string& strText, int y, int w, int midx 
 	scrollmidprinty(strText, y, w, midx, midx);
 }
 
-void WMAPI midprinty_stroke(const string& strText, int y, int midx = g.uix / 2, int stroke_distance = 1)
+void WMAPI midprinty_stroke(const string& strText, int y, int midx, int stroke_distance)
 {
 	RLColor color = getcolor();
 	setcolor(GetTextShadowColor(color));
@@ -1355,7 +1436,7 @@ int WMAPI scrollprintf_shadow(int x, int y, int w, const char* szFormat, ...)
 	char buffer[4096]{ "\0" };
 	va_list va;
 	va_start(va, szFormat);
-	int ret = _vsnprintf(buffer, 4096, szFormat, va);
+	int ret = vsnprintf(buffer, sizeof(buffer), szFormat, va);
 	va_end(va);
 
 	RLColor ocolor{ getcolor() };
@@ -1427,7 +1508,7 @@ int WMAPI xyprintf_stroke(RLImage* pimg, int x, int y, const char* szFormat, ...
 	xyprintf(pimg, x, y, "%s", buffer);
 	return strlen(buffer);
 }
-void WMAPI alignprint(const string& strText, int y, int left = 0, int right = g.uix, const string& align = "Center", bool shadow = false)
+void WMAPI alignprint(const string& strText, int y, int left, int right, const string& align, bool shadow)
 {
 	if (align == "Left")
 	{
@@ -1438,7 +1519,7 @@ void WMAPI alignprint(const string& strText, int y, int left = 0, int right = g.
 	}
 	else if (align == "Right")
 	{
-		int w = RLMeasureTextEx(g.font, strText.c_str(), g_fs, g_spacing).x;
+		int w = RLMeasureTextEx(ResolveTextFontForDraw(), strText.c_str(), g_fs, g_spacing).x;
 
 		if (shadow)
 			xyprintf_shadow(right - w - 10, y, "%s", strText.c_str());
@@ -1448,7 +1529,7 @@ void WMAPI alignprint(const string& strText, int y, int left = 0, int right = g.
 	else if (align == "Center")
 	{
 		if (shadow)
-			midprinty_shadow(strText, y, (left + right) / 2);
+			midprinty_shadow(strText, y, (left + right) / 2, 1);
 		else
 			midprinty(strText, y, left, right);
 	}
@@ -1510,7 +1591,7 @@ int midprintf(int y, const char* szFormat, ...)
 	int res = _vsnprintf(buffer, 1024, szFormat, va);
 	va_end(va);
 	int x = g.uix / 2 - textwidth(buffer) / 2;
-	RLDrawTextEx(g.font, buffer, MakeVector2((x), (y)), g_fs, g_spacing, g_fore_color);
+	RLDrawTextEx(ResolveTextFontForDraw(), buffer, MakeVector2((x), (y)), g_fs, g_spacing, g_fore_color);
 	//xyprintf(x, y, buffer);
 	return res;
 }
@@ -1524,7 +1605,7 @@ int midprintf(RLImage* pimg, int y, const char* szFormat, ...)
 	int res = _vsnprintf(buffer, 1024, szFormat, va);
 	va_end(va);
 	int x = g.uix / 2 - textwidth(buffer) / 2;
-	RLImageDrawTextEx(pimg, g.font, buffer, MakeVector2(x, y), g_fs, g_spacing, g_fore_color);
+	RLImageDrawTextEx(pimg, ResolveTextFontForDraw(), buffer, MakeVector2(x, y), g_fs, g_spacing, g_fore_color);
 	//xyprintf(x, y, buffer);
 	return res;
 }
@@ -1610,7 +1691,7 @@ inline HFONT WMAPI CreateFontA(int height, int width, LPCSTR lpFamilyName)
 //	return res;
 //}
 
-inline bool MyIsWindowFocused()
+bool MyIsWindowFocused()
 {
 	return (g.hwnd == g.hwnd_foreground);
 }
@@ -1801,7 +1882,7 @@ void QuickDrawRotateZoomEx(const RLImage* pimgSrc, double x, double y, float cen
 //                  Control 控制系列                      //
 ///////////////////////////////////////////////////////////
 
-inline bool IsFocused()
+bool IsFocused()
 {
 	return g.hwnd_foreground == g.hwnd;
 }
@@ -1815,19 +1896,23 @@ LRESULT CALLBACK RawInputProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam
 			return DefWindowProc(hwnd, uMsg, wParam, lParam);
 		}
 
-		RAWINPUT raw;
-		UINT size = sizeof(raw);
-		GetRawInputData(reinterpret_cast<HRAWINPUT>(lParam), RID_INPUT, &raw, &size, sizeof(RAWINPUTHEADER));
-		if (raw.header.dwType == RIM_TYPEMOUSE && g.loaded && !g.quitting) {
-			if (raw.data.mouse.usButtonFlags == RI_MOUSE_WHEEL) {
+		UINT size = 0;
+		if (GetRawInputData(reinterpret_cast<HRAWINPUT>(lParam), RID_INPUT, nullptr, &size, sizeof(RAWINPUTHEADER)) != 0
+			|| size == 0) {
+			return DefWindowProc(hwnd, uMsg, wParam, lParam);
+		}
 
-				short wheelDelta = static_cast<short>(raw.data.mouse.usButtonData);
-				if (wheelDelta > 0) {
-					g.pending_raw_wheel_delta.fetch_add(-1);
-				}
-				else {
-					g.pending_raw_wheel_delta.fetch_add(1);
-				}
+		std::vector<BYTE> buffer(size);
+		if (GetRawInputData(reinterpret_cast<HRAWINPUT>(lParam), RID_INPUT, buffer.data(), &size, sizeof(RAWINPUTHEADER)) != size) {
+			return DefWindowProc(hwnd, uMsg, wParam, lParam);
+		}
+
+		RAWINPUT* raw = reinterpret_cast<RAWINPUT*>(buffer.data());
+		if (raw->header.dwType == RIM_TYPEMOUSE && g.loaded && !g.quitting) {
+			USHORT flags = raw->data.mouse.usButtonFlags;
+			if ((flags & RI_MOUSE_WHEEL) != 0) {
+				short wheelDelta = static_cast<short>(raw->data.mouse.usButtonData);
+				g.input_dispatch.pending_raw_wheel_delta.fetch_add(wheelDelta > 0 ? -1 : 1);
 			}
 		}
 	}
@@ -1838,6 +1923,146 @@ DWORD MouseWheelDetectionProc(LPVOID none);
 void StartMouseWheelDetectionWorker();
 void RequestStopMouseWheelDetectionWorker();
 void StopMouseWheelDetectionWorker();
+
+static bool RegisterMouseWheelRawInputTarget(HWND hwnd)
+{
+	if (!IsWindow(hwnd)) {
+		return false;
+	}
+
+	RAWINPUTDEVICE Rid[1];
+	Rid[0].usUsagePage = 0x01;
+	Rid[0].usUsage = 0x02;
+	Rid[0].dwFlags = RIDEV_INPUTSINK;
+	Rid[0].hwndTarget = hwnd;
+	if (!RegisterRawInputDevices(Rid, 1, sizeof(Rid[0]))) {
+		DebugWarning("MouseWheelDetectionProc RegisterRawInputDevices failed: " + GetError());
+		return false;
+	}
+	return true;
+}
+
+DWORD MouseWheelDetectionProc(LPVOID none)
+{
+	WNDCLASSA wc = {};
+	wc.lpfnWndProc = RawInputProc;
+	wc.lpszClassName = "RawInputDetectorClass";
+	RegisterClassA(&wc);
+
+	MSG bootstrapMsg;
+	PeekMessage(&bootstrapMsg, nullptr, WM_USER, WM_USER, PM_NOREMOVE);
+
+	HWND hwnd = CreateWindowA(wc.lpszClassName, "RawInputDetector", 0, 0, 0, 0, 0, HWND_MESSAGE, NULL, NULL, NULL);
+	{
+		std::lock_guard<std::mutex> lock(g.mouse_wheel.worker_mutex);
+		g.mouse_wheel.thread_id = GetCurrentThreadId();
+		g.mouse_wheel.window = hwnd;
+		g.mouse_wheel.ready = true;
+	}
+	g.mouse_wheel.ready_cv.notify_all();
+
+	if (!hwnd) {
+		g.mouse_wheel.worker_running.store(false);
+		return 0;
+	}
+
+	RegisterMouseWheelRawInputTarget(hwnd);
+
+	MSG msg;
+	while (!g.mouse_wheel.worker_stop_requested.load()) {
+		BOOL gotMessage = GetMessage(&msg, NULL, 0, 0);
+		if (gotMessage <= 0) {
+			break;
+		}
+		TranslateMessage(&msg);
+		DispatchMessage(&msg);
+	}
+
+	if (IsWindow(hwnd)) {
+		DestroyWindow(hwnd);
+	}
+
+	{
+		std::lock_guard<std::mutex> lock(g.mouse_wheel.worker_mutex);
+		g.mouse_wheel.thread_id = 0;
+		g.mouse_wheel.window = nullptr;
+		g.mouse_wheel.ready = false;
+	}
+	g.mouse_wheel.worker_running.store(false);
+	g.mouse_wheel.ready_cv.notify_all();
+	return 0;
+}
+
+void StartMouseWheelDetectionWorker()
+{
+	std::unique_lock<std::mutex> lock(g.mouse_wheel.worker_mutex);
+	if (g.mouse_wheel.worker.joinable()) {
+		if (g.mouse_wheel.worker_running.load()) {
+			g.ime.wheel_detect = true;
+			HWND hwnd = g.mouse_wheel.window;
+			lock.unlock();
+			RegisterMouseWheelRawInputTarget(hwnd);
+			return;
+		}
+
+		std::thread stale = std::move(g.mouse_wheel.worker);
+		lock.unlock();
+		stale.join();
+		lock.lock();
+	}
+
+	g.ime.wheel_detect = true;
+	g.mouse_wheel.worker_stop_requested.store(false);
+	g.mouse_wheel.worker_running.store(true);
+	g.mouse_wheel.thread_id = 0;
+	g.mouse_wheel.window = nullptr;
+	g.mouse_wheel.ready = false;
+	g.mouse_wheel.worker = std::thread([]() {
+		MouseWheelDetectionProc(nullptr);
+	});
+	g.mouse_wheel.ready_cv.wait(lock, []() {
+		return g.mouse_wheel.ready || !g.mouse_wheel.worker_running.load();
+	});
+}
+
+void RequestStopMouseWheelDetectionWorker()
+{
+	g.ime.wheel_detect = false;
+	g.mouse_wheel.worker_stop_requested.store(true);
+
+	DWORD tid = 0;
+	{
+		std::lock_guard<std::mutex> lock(g.mouse_wheel.worker_mutex);
+		tid = g.mouse_wheel.thread_id;
+	}
+
+	if (tid != 0) {
+		PostThreadMessage(tid, WM_QUIT, 0, 0);
+	}
+}
+
+void StopMouseWheelDetectionWorker()
+{
+	RequestStopMouseWheelDetectionWorker();
+
+	std::thread worker;
+	{
+		std::lock_guard<std::mutex> lock(g.mouse_wheel.worker_mutex);
+		if (g.mouse_wheel.worker.joinable()) {
+			worker = std::move(g.mouse_wheel.worker);
+		}
+	}
+
+	if (worker.joinable()) {
+		worker.join();
+	}
+
+	std::lock_guard<std::mutex> lock(g.mouse_wheel.worker_mutex);
+	g.mouse_wheel.thread_id = 0;
+	g.mouse_wheel.window = nullptr;
+	g.mouse_wheel.ready = false;
+	g.mouse_wheel.worker_running.store(false);
+}
 
 //bool SetClipboardDIBV5(const Image& img)
 //{
@@ -2167,6 +2392,78 @@ void DrawRectangleRoundedLinesDecision(RLRectangle rec, float roundness, int seg
 	else
 		RLDrawRectangleLinesEx(rec2, lineThick, color);
 }
+bool DrawRectangleRoundedShadowCached(const RLRectangle& rect, float roundness,
+	bool roundCorners, float thickness, RLColor color, const std::string& method)
+{
+	if (color.a == 0 || thickness <= 0.0f) return true;
+	const float shortSide = (std::min)(rect.width, rect.height);
+	if (!std::isfinite(rect.width) || !std::isfinite(rect.height)
+		|| !std::isfinite(thickness) || !std::isfinite(roundness) || shortSide <= 0.0f)
+		return false;
+	float radius = roundCorners ? Clamp(roundness, 0.0f, 1.0f) * shortSide * 0.5f : 0.0f;
+	if (method == "Old") radius = 0.0f;
+	else if ((method == "New" || method == "Smooth") && !roundCorners)
+		radius = (std::max)(4.0f, (std::min)(shortSide * 0.24f, 16.0f));
+	radius = (std::min)(radius, (std::max)(0.0f, (shortSide - 1.0f) * 0.5f));
+	if (radius + thickness > 250.0f) return false;
+	const int corner = (int)floorf(radius);
+	const int spread = (std::max)(1, (int)ceilf(thickness));
+	const int padding = spread + 2;
+	const int border = padding + corner;
+	const int size = border * 2 + 1;
+	const string key = "rounded_rectangle_shadow_" + method + "_" + str(corner) + "_" + str(spread);
+	auto texture = g.textures.find(key);
+	if (texture == g.textures.end() || !RLIsTextureValid(texture->second)) {
+		static std::deque<string> masks;
+		masks.erase(std::remove_if(masks.begin(), masks.end(), [&key](const string& name) {
+			return name == key || !g.textures.count(name);
+		}), masks.end());
+		if (masks.size() >= 32) {
+			rlDrawRenderBatchActive();
+			JcTextureErase(masks.front(), true);
+			masks.pop_front();
+		}
+		RLImage image = RLGenImageColor(size, size, BLANK);
+		if (!RLIsImageValid(image)) return false;
+		auto* pixels = static_cast<RLColor*>(image.data);
+		const float halfBody = corner + 0.5f;
+		for (int pixelY = 0; pixelY < size; ++pixelY) {
+			for (int pixelX = 0; pixelX < size; ++pixelX) {
+				const float offsetX = fabsf(pixelX + 0.5f - size * 0.5f) - halfBody;
+				const float offsetY = fabsf(pixelY + 0.5f - size * 0.5f) - halfBody;
+				const float cornerX = offsetX + corner;
+				const float cornerY = offsetY + corner;
+				float distance = sqrtf((std::max)(cornerX, 0.0f) * (std::max)(cornerX, 0.0f)
+					+ (std::max)(cornerY, 0.0f) * (std::max)(cornerY, 0.0f))
+					+ (std::min)((std::max)(cornerX, cornerY), 0.0f) - corner;
+				if (method == "Old") {
+					distance = (std::max)(offsetX, 0.0f) + (std::max)(offsetY, 0.0f);
+					if (offsetX < -0.5f && offsetY < -0.5f) distance = -1.0f;
+				}
+				float falloff = Clamp(1.0f - (std::max)(distance, 0.0f) / spread, 0.0f, 1.0f);
+				if (method == "New") falloff = powf(falloff, 1.45f);
+				else if (method == "Smooth") falloff = falloff * falloff * (3.0f - 2.0f * falloff);
+				const float coverage = Clamp(distance + 0.5f, 0.0f, 1.0f);
+				pixels[pixelY * size + pixelX] = RLColor{ 255, 255, 255, (unsigned char)(255 * falloff * coverage) };
+			}
+		}
+		RLTexture loaded = RLLoadTextureFromImage(image);
+		RLUnloadImage(image);
+		if (!RLIsTextureValid(loaded)) return false;
+		RLSetTextureFilter(loaded, RL_E_TEXTURE_FILTER_BILINEAR);
+		JcTextureRegister(key, loaded, "HUD/Shadow", "Generated shadow mask", true, false, true);
+		masks.push_back(key);
+		texture = g.textures.find(key);
+	}
+	JcTextureTouch(key);
+	const RLNPatchInfo patch{ { 0, 0, (float)size, (float)size },
+		border, border, border, border, RL_E_NPATCH_NINE_PATCH };
+	RLDrawTextureNPatch(texture->second, patch,
+		{ rect.x - padding, rect.y - padding, rect.width + padding * 2, rect.height + padding * 2 },
+		{ 0, 0 }, 0.0f, color);
+	return true;
+}
+
 void DrawRectangleRoundedShadowDecisionM(RLRectangle rec, float roundness, int segments,
 	RLColor color, bool round_corners, bool shadow, float shadow_thick = 10.0f,
 	RLColor shadowColor = BLACK, bool oldMethod = false, bool softNew = false)
@@ -2493,6 +2790,11 @@ void DrawRectangleRoundedShadowDecision(RLRectangle rec, float roundness, int se
 	RLColor color, bool round_corners, bool shadow, float shadow_thick /*= 10.0f*/,
 	RLColor shadowColor /*= BLACK*/) {
 	string method = XCPT_VALUE(GET_COMBOBOX(g.config.gui_config["Shadow Rendering Method"]).get<string>(), "Outdated");
+	if (method == "Smooth") {
+		if (shadow && DrawRectangleRoundedShadowCached(rec, roundness, round_corners, shadow_thick, shadowColor, method))
+			shadow = false;
+		method = "New";
+	}
 	bool oldMethod = (method == "Old");
 	bool softNew = (method == "New");
 	DrawRectangleRoundedShadowDecisionM(rec, roundness, segments, color, round_corners, shadow, shadow_thick,
@@ -2598,10 +2900,38 @@ int WinKey2RayKey(UINT winKey) {
 	return winKey;
 }
 
+bool IsWinKeyMappedToRaylib(UINT winKey)
+{
+	return VK_TO_RAYLIB.contains(winKey);
+}
+
 RLColor ParseColor(string sclr)
 {
 	if (sclr.empty())
 		return WHITE;
+	static const string encodedPrefix = "__JC_COLOR__";
+	if (sclr.starts_with(encodedPrefix)) {
+		try {
+			json encoded = json::parse(sclr.substr(encodedPrefix.size()));
+			JcConfigColorSpec spec;
+			if (ReadConfigColor(json{ { "Color", encoded } }, spec)) {
+				auto endpointColor = [&](const JcConfigColorEndpoint& endpoint) {
+					if (endpoint.mode == JcConfigColorMode::RGBA)
+						return RAYRGBA(endpoint.rgba[0], endpoint.rgba[1], endpoint.rgba[2], endpoint.rgba[3]);
+					if (endpoint.preset == "Transparent") return BLANK;
+					if (endpoint.preset == "Dark Green") return RAYRGB(4, 135, 105);
+					return ParseColor(endpoint.preset);
+				};
+				if (spec.mode == JcConfigColorMode::Sin)
+					return SinColor(endpointColor(spec.from), endpointColor(spec.to), spec.periodMs, spec.phase);
+				if (spec.mode == JcConfigColorMode::RGBA)
+					return endpointColor(spec.value);
+			}
+		}
+		catch (...) {}
+	}
+	if (JcConfigAsciiLower(sclr) == "transparent")
+		return BLANK;
 
 	if (sclr[0] == '#')	// hex
 	{
@@ -2656,12 +2986,15 @@ RLColor ParseColor(string sclr)
 	return WHITE;
 }
 
-int DrawMixedString(int x, int y, const string& format,
-	float imgScale, RLColor imgTint, bool textFlow = false, bool imgFlow = false, 
-	bool textGlow = false, 
-	RLColor glowColor = RLColorAlpha(WHITE, 0.2f), float glowRadius = g_fs * 0.05f,
-	bool textShadow = true)
+static int LayoutMixedString(int x, int y, const string& format,
+	float imgScale, RLColor imgTint, bool textFlow, bool imgFlow,
+	bool textGlow,
+	RLColor glowColor, float glowRadius,
+	bool textShadow, int textFs, bool forceTextFlow, bool draw)
 {
+	const int drawFs = (textFs > 0) ? textFs : g_fs;
+	textGlow = textGlow && draw;
+	textShadow = textShadow && draw;
 	RLColor textColor = g_fore_color;
 	vector<string> chars;
 	try {
@@ -2674,20 +3007,39 @@ int DrawMixedString(int x, int y, const string& format,
 	}
 
 	int cursorX = x;
-	int baselineY = y + g_fs / 2;
+	int baselineY = y + drawFs / 2;
+	auto measureTextToken = [&](const string& token) {
+		const auto font = ResolveTextFontForDraw();
+		if (!font.glyphs) return (int)ceilf(token.size() * drawFs * 0.6f);
+		return (int)ceilf(RLMeasureTextEx(font, token.c_str(), (float)drawFs, g_spacing).x);
+	};
+	auto drawTextToken = [&](int drawX, int drawY, const string& token) {
+		if (!draw) return;
+		CheckExtraFontChars(token);
+		const bool useFlow = textFlow && (forceTextFlow || !(ModuleOn(PowerSaving) && MODBOOL("Power Saving", "Weak Rendering")));
+		if (useFlow) {
+			g.flow.SetDynamicColor(1000 * MODLONG("Shader", "Flow Text Theme Period (s)"), 0.0f);
+			g.flow.RLDrawText(token, drawX, drawY, drawFs, g_fore_color);
+		}
+		else {
+			RLDrawTextEx(ResolveTextFontForDraw(), token.c_str(), { (float)drawX, (float)drawY }, (float)drawFs, g_spacing, g_fore_color);
+		}
+	};
 
 	string textToken;
 	string imgToken;
 	bool readingImg = false;
+	bool imageNeedsLeadingGap = false;
 
 	for (int i = 0; i < chars.size(); ++i) {
 		const string& c = chars[i];
 
 		if (!readingImg) {
 			if (c == "{") {
+				imageNeedsLeadingGap = !textToken.empty() && textToken.back() != ' ' && textToken.back() != '\t';
 				// 绘制之前累计的文本
 				if (!textToken.empty()) {
-					setcolor(g_fore_color);
+					if (draw) setcolor(g_fore_color);
 					if (textGlow) {
 						if (textFlow) {
 							g.flow.Begin();
@@ -2700,14 +3052,14 @@ int DrawMixedString(int x, int y, const string& format,
 					else if (textShadow) {
 						RLColor oldColor = getcolor();
 						setcolor(ColorAlpha2(BLACK, Clamp(oldColor.a / 255.0f * 0.78f, 0.0f, 1.0f)));
-						flowprintf(cursorX + 2, y + 2, textFlow, 0.0f, "%s", textToken.c_str());
+						drawTextToken(cursorX + 2, y + 2, textToken);
 						setcolor(oldColor);
-						flowprintf(cursorX, y, textFlow, 0.0f, "%s", textToken.c_str());
+						drawTextToken(cursorX, y, textToken);
 					}
 					else {
-						flowprintf(cursorX, y, textFlow, 0.0f, "%s", textToken.c_str());
+						drawTextToken(cursorX, y, textToken);
 					}
-					cursorX += textwidth(textToken.c_str(), g_fs, g_spacing);
+					cursorX += measureTextToken(textToken);
 					textToken.clear();
 				}
 
@@ -2721,50 +3073,61 @@ int DrawMixedString(int x, int y, const string& format,
 		else {
 			if (c == "}") {
 				readingImg = false;
+				const int iconGap = max(1, drawFs / 4);
+				const bool haveImage = sequ(imgToken, "loading") || g.textures.count(imgToken);
+				if (haveImage && imageNeedsLeadingGap) cursorX += iconGap;
+				const int trailingGap = i + 1 < chars.size() && chars[i + 1] != " " && chars[i + 1] != "\t" ? iconGap : 0;
 
 				// 绘制图片
 				if (sequ(imgToken, "loading")) {
-					float r = g_fs / 2 * imgScale;
+					float r = drawFs / 2.0f * imgScale;
+					float slotW = max((float)drawFs * imgScale, (float)drawFs);
 					float thick = Clamp(r / 6.0f, 1.0f, 50.0f);
 					if (textShadow) {
 						DrawLoadingAnimation(cursorX + r + 2.0f, baselineY + 2.0f, r,
 							ColorAlpha2(BLACK, imgTint.a / 255.0f * 0.5f),
 							ColorAlpha2(BLACK, imgTint.a / 255.0f * 0.5f), thick, 2000L, 0.1f);
 					}
-					if (imgFlow) {
+					if (draw && imgFlow) {
 						g.flow.SetDynamicColor(0.5f);
 						g.flow.Begin();
 					}
-					DrawLoadingAnimation(cursorX + r, baselineY, r, imgTint, imgTint, thick, 2000L, 0.1f);
-					if (imgFlow) {
+					if (draw) DrawLoadingAnimation(cursorX + slotW / 2.0f, baselineY, r, imgTint, imgTint, thick, 2000L, 0.1f);
+					if (draw && imgFlow) {
 						g.flow.End();
 					}
-					cursorX += r * 2 + g_fs / 4;
+					cursorX += (int)slotW + trailingGap;
 				}
 				else if (g.textures.count(imgToken)) {
 					RLTexture tex = g.textures[imgToken];
-					float imgW = tex.width * imgScale;
-					float imgH = tex.height * imgScale;
+					// Icons are authored at different resolutions. Normalize their rendered
+					// height to the current text line, then preserve the source aspect ratio.
+					float targetH = max(1.0f, (float)drawFs * max(0.01f, imgScale));
+					float iconScale = targetH / max(1.0f, (float)tex.height);
+					float imgW = tex.width * iconScale;
+					float imgH = tex.height * iconScale;
+					float slotW = max(imgW, targetH);
+					float imageX = (float)cursorX + (slotW - imgW) * 0.5f;
 
 					int drawY = baselineY - imgH / 2;
 
-					if (imgFlow) {
+					if (draw && imgFlow) {
 						g.flow.SetDynamicColor(0.5f);
 						g.flow.Begin();
 					}
 
 					if (textShadow) {
-						RLDrawTextureEx(tex, { (float)cursorX + 2.0f, (float)drawY + 2.0f },
-							0.0f, imgScale, ColorAlpha2(BLACK, imgTint.a / 255.0f * 0.5f));
+						RLDrawTextureEx(tex, { imageX + 2.0f, (float)drawY + 2.0f },
+							0.0f, iconScale, ColorAlpha2(BLACK, imgTint.a / 255.0f * 0.5f));
 					}
-					RLDrawTextureEx(tex, { (float)cursorX, (float)drawY },
-						0.0f, imgScale, imgTint);
+					if (draw) RLDrawTextureEx(tex, { imageX, (float)drawY },
+						0.0f, iconScale, imgTint);
 
-					if (imgFlow) {
+					if (draw && imgFlow) {
 						g.flow.End();
 					}
 
-					cursorX += imgW + g_fs / 4;
+					cursorX += (int)slotW + trailingGap;
 				}
 				else {
 					// 防止吞掉 {text}
@@ -2779,7 +3142,7 @@ int DrawMixedString(int x, int y, const string& format,
 
 	// 末尾还有文本
 	if (!textToken.empty()) {
-		setcolor(g_fore_color);
+		if (draw) setcolor(g_fore_color);
 		if (textGlow) {
 			if (textFlow) {
 				g.flow.Begin();
@@ -2792,18 +3155,32 @@ int DrawMixedString(int x, int y, const string& format,
 		else if (textShadow) {
 			RLColor oldColor = getcolor();
 			setcolor(ColorAlpha2(BLACK, Clamp(oldColor.a / 255.0f * 0.78f, 0.0f, 1.0f)));
-			flowprintf(cursorX + 2, y + 2, textFlow, 0.0f, "%s", textToken.c_str());
+			drawTextToken(cursorX + 2, y + 2, textToken);
 			setcolor(oldColor);
-			flowprintf(cursorX, y, textFlow, 0.0f, "%s", textToken.c_str());
+			drawTextToken(cursorX, y, textToken);
 		}
 		else {
-			flowprintf(cursorX, y, textFlow, 0.0f, "%s", textToken.c_str());
+			drawTextToken(cursorX, y, textToken);
 		}
-		cursorX += textwidth(textToken.c_str(), g_fs, g_spacing);
+		cursorX += measureTextToken(textToken);
 	}
 
 	// 返回总宽度
 	return cursorX - x;
+}
+
+int MeasureMixedStringWidth(const string& text, float imageScale, int textFontSize)
+{
+	return LayoutMixedString(0, 0, text, imageScale, WHITE, false, false,
+		false, WHITE, 0.0f, false, textFontSize, false, false);
+}
+
+int DrawMixedString(int x, int y, const string& text, float imageScale,
+	RLColor imageTint, bool textFlow, bool imageFlow, bool textGlow,
+	RLColor glowColor, float glowRadius, bool textShadow, int textFontSize, bool forceTextFlow)
+{
+	return LayoutMixedString(x, y, text, imageScale, imageTint, textFlow, imageFlow,
+		textGlow, glowColor, glowRadius, textShadow, textFontSize, forceTextFlow, true);
 }
 
 

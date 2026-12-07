@@ -1,0 +1,3607 @@
+ Jackal Client 命令
+
+ 请勿用于违法用途
+
+----------------------------------------
+
+命令行参数：
+
+JackalClient.exe [--help] [--open] [--system] [--ti] [--admin] [--enable:<id1;id2;...>] [--shell] [--diagnose] [--trace-clickgui] [--disable-uacbypass-safe-check] [--nostderr] [--nocolor] [--rtitle] [--protect] [--command command...] [--command-keep command...]
+
+
+ --help
+  -? : Show this help message and quit.
+  
+ --shell
+ -s : Run JackalClient in immersive shell mode. CLIENT WON'T CREATE THE WINDOW. IF YOU WANT TO SHOW THE HUD, DON'T ADD THIS PARAMETER.
+
+ --diagnose : Enable verbose startup/auth diagnostic logs.
+
+ --trace-clickgui : 将每次菜单切换的线程、窗口状态、各步骤开始/完成及异常详细写入 Release\CLIENT.LOG，即使开启 Disable Log 也会记录。菜单键闪退时可使用此参数启动，复现后提供 CLIENT.LOG；最后一条 BEGIN 可用于定位未完成的步骤。自动重启和提权时保留此参数，排障完成后移除。
+
+ --disable-uacbypass-safe-check : Skip UAC Bypass safe checks and disable the Safe Check module option.
+  
+ --open
+  -o : Open JackalClient after startup.
+  
+ --system
+  -y : Run JackalClient as SYSTEM.
+  
+ --ti
+  -t : Run JackalClient as TrustedInstaller.
+  
+ --admin
+  -a : Run JackalClient as Administrator.
+  
+ --enable:<id1;id2;...>
+  -e:<id1;id2;...> : Enable the specified modules at startup.
+  
+ --rtitle : Randomize the console window caption text.
+ 
+ --protect : Enable the (self-)protection module.
+ 
+ --command command... 
+  -c command... : Execute the specified command after startup and quit.
+  
+ --command-keep command... 
+ -k command... : Execute the specified command after startup and do not quit.
+ 
+ --nostderr
+ -n : Disable the standard error output.
+ 
+ --nocolor
+ -b : Disable the colorful output.
+ 
+Launcher 命令行参数：
+
+Launcher.exe [--launcher-help] [--apply-package <zip_or_tgz_path>] [--target-dir <dir>] [--start-client] [--client-args <args...>] [--kill-client] [--wait-client-seconds <n>] [--keep-package]
+
+ --launcher-help
+ --help : Show launcher command line help and quit.
+
+ --update-free : Free launcher only. Silently check the Gitee Free directory and install a newer version without another confirmation. Supports --target-dir, --wait-client-pid, --wait-client-seconds and --start-client; cannot be combined with --apply-package.
+
+ --apply-package <zip_or_tgz_path>
+ --install-package <zip_or_tgz_path> : Run headless install mode, extract the package to target directory and replace client files.
+
+ --target-dir <dir> : Override install target directory (default: launcher directory).
+
+ --start-client : Start Release\\JackalClient.exe after install.
+
+ --client-args <args...> : Extra command line arguments for JackalClient.exe (used with --start-client).
+
+ --kill-client : Force kill JackalClient.exe before install if it is running.
+
+ --wait-client-seconds <n> : Wait up to n seconds for JackalClient.exe to exit before install (default: 20).
+
+ --keep-package : Keep package file after successful install.
+ 
+ 
+-----------------------------------------
+
+统一说明：以下命令参数中，尖括号为<必选参数>，中括号为[可选参数]，省略号表示参数可以包含空格
+
+命令：
+
+/ffmpeg [arguments...]
+/ffprobe [arguments...]
+/ffplay [arguments...]
+使用 FFmpeg 模块中对应路径的程序，参数原样传递，包含空格的路径请加双引号。无需开启模块。
+在 FFmpeg 模块中填写程序完整路径，或安装 ffmpeg 扩展后点击 Fill Pathes Now 自动填充。
+示例：/ffmpeg -i "D:\Music\input.wav" "D:\Music\output.mp3"
+示例：/ffprobe -show_format -show_streams "D:\Music\input.mp3"
+
+扩展命令：ncmdump [arguments...]
+安装并启用 ncmdump 扩展后可用，将参数传给 ncmdump.exe。
+示例：/ncmdump "D:\Music\song.ncm"
+示例：/ncmdump -d "D:\Music" -r
+更多选项：/ncmdump --help
+
+扩展命令：qmcdump <input_file_or_directory> [output_file_or_directory]
+安装并启用 qmcdump 扩展后可用，转换 qmcflac、qmc0、qmc3 文件。省略输出路径时写入输入所在目录。
+目录模式处理当前目录中的文件；已有目标文件会保留。仅支持上游项目的旧版 QMC 格式。
+示例：/qmcdump "D:\Music\song.qmcflac" "D:\Music\song.flac"
+
+扩展命令：kgm-decoder [arguments...]（别名 kgmdecoder）
+安装并启用 kgm-decoder 扩展后可用。-r 递归处理目录，-k 保留源文件；请先备份源文件。
+示例：/kgmdecoder -k "D:\Music\song.kgm"
+更多选项：/kgm-decoder --help
+
+/help [command...]
+/helpraw [command...]
+显示命令的帮助信息。如果不填参数则会输出命令行参数并打开本文件 COMMANDS.TXT。
+如果填写参数，则会从该文件中显示所有匹配以该命令开头，以空行结尾的段落并输出。
+而 /helpraw 在英文下不会翻译中文为英文。
+示例：/help kill
+
+/helprc <keyword...>
+以 keyword 搜索命令语法，但是是向 Bilibili 直播间发送弹幕（只发送命令语法行）。
+
+
+/helper [list]
+显示所有的命令助手选项。命令助手选项，表示命令执行后可能会用到的相关命令，会自动加入这个列表。
+
+/helper use <option_key>
+使用键为 option_key 的命令助手选项。
+
+/helper clear
+清空命令助手选项。
+
+
+/about
+查看关于信息。
+
+/resourcemarket font/imagehud/presethud/sound/article/shader [search...]
+打开 Resource Market 并切换到字体、CustomHUD 图片、HUD 预设、音效、文章或着色器选项卡。
+填写 search 时会覆盖资源市场搜索框；不填写时保留搜索框原内容。
+
+/async <command...>
+异步执行一条命令。
+
+/multiline <command...>
+/ml <command...>
+执行一条命令，命令可以多行。但是会打开一个输入框，你在里面编辑后按OK即可立即执行。
+
+/multijackal <commands...>
+/mj <commands...>
+执行多条命令，用;;分隔，会依次执行，无论是否失败。每条命令的斜杠前缀可省略，例如：/mj notify test;;title test;;islandtip test
+
+/multijackalinterrupt <commands...>
+/mji <commands...>
+执行多条命令，用;;分隔，遇到失败直接中止。每条命令的斜杠前缀可省略。
+
+/jackaloutput <command...>
+输出执行这条命令的输出。（测试命令）
+
+/jackalspeak <command...>
+讲述执行这条命令的输出。请避免执行输出过多的命令。
+注意:
+1. 只能获取到命令函数在返回前的输出，因为异步而在后面的输出并不能讲出来。
+2. 无法获取命令函数调用的子进程的输出，例如执行一条CMD命令的输出（如果要读出一条CMD命令的输出，请使用/runspeak）
+
+/websocket connect <url...>
+/ws connect <url...>
+建立一个独立的 WebSocket 调试连接，并持续接收服务端消息。支持 `ws://` 和 `wss://`，也接受 `http(s)://` 自动转换。
+
+/ws send <content...>
+发送一条文本消息。
+
+/ws status
+查看当前连接状态。
+
+/ws close
+关闭当前连接。
+
+/biliuserspider ldm [uid/nickname=self] [ps=20] [pn=1]
+/biliuserspider lc [uid/nickname=self] [ps=20] [pn=1]
+获取指定用户的最新若干条发送的直播间弹幕并彩色输出。ps为每页数量，pn为第几页，默认只取 20 条以便对比最新变化。
+uid/nickname 参数可以是用户UID或昵称，留空或填 ~ 或 self 表示当前登录账号。
+默认使用 Bili User Spider 的 aicu 排队接口直接查询；当 Method 为 aicu Legacy 时会自动启动 BrowserCDP 模块，并在执行完毕后提示手动关闭 BrowserCDP。
+后台监控时，新弹幕会按每秒最多一条的速度逐条推送。
+开启模块配置中的 Audience Tracker 联动后，后台监控发现用户在某直播间发言时，会自动把该 UID 与房间号合并到 Audience Tracker 的目标组。
+
+/biliuserspider ldm_last [uid/nickname=self]
+/biliuserspider lc_last [uid/nickname=self]
+获取指定用户的最新一条直播间弹幕。仅 Method 为 aicu Legacy 时会提示用户如果不再查看数据则需要手动关闭 BrowserCDP 模块。
+
+/bilichatter download <aid/bvid/link>
+下载指定 B 站视频弹幕 XML，保存目录与 Auto Danmaku 联动沿用 Bili Chatter 模块配置。
+
+/bilichatter open <aid/bvid/link>
+打开指定视频对应的弹幕 XML；如果本地文件不存在，会先下载。
+
+/bilichatter list <aid/bvid/link> [ps=20] [pn=1] [keyword...]
+/bilichatter listnormal <aid/bvid/link> [ps=20] [pn=1] [keyword...]
+/bilichatter listsub <aid/bvid/link> [ps=20] [pn=1] [keyword...]
+/bilichatter listspecial <aid/bvid/link> [ps=20] [pn=1] [keyword...]
+/bilichatter listinteract <aid/bvid/link> [ps=20] [pn=1] [keyword...]
+/bilichatter listuploader <aid/bvid/link> [ps=20] [pn=1] [keyword...]
+下载并分页彩色输出指定视频弹幕。ps 为每页数量，pn 为第几页；输出按视频内弹幕时间排序。keyword 可包含空格，会从反查成功的用户名、用户哈希和弹幕正文中筛选。
+listnormal 只输出普通池（pool=0），listsub 只输出字幕池（pool=1），listspecial 只输出特殊池（pool=2），listinteract 只输出互动池（pool=3），listuploader 只输出 UP 主弹幕。
+可通过 Bili Chatter 模块的 List UID Reverse Lookup 配置控制发送者 UID 反查：Off 关闭，Only Classic 仅使用经典碰撞校验，All 在当前登录账号是视频 UP 主时还会使用创作中心弹幕查询接口补充映射。
+该命令每次都会尝试把视频 UP 主加入发送者映射，以便识别 UP 主自己的弹幕。
+
+/browsercdp info
+/browsercdp status
+查看当前浏览器自动化的状态，包括进程命令行、PID、调试接口、CDP目录等。
+
+/browsercdp json
+获取浏览器 CDP JSON 端点信息并彩色输出。
+
+/browsercdp send <command...>
+给 WebSocket 连接发送自定义命令。命令可能含有空格。
+
+/browsercdp reload
+给 WebSocket 发送刷新页面的命令。
+
+/browsercdp nav <url...>
+给 WebSocket 发送导航到另一个 URL 的命令。如果没有 http 前缀，则自动添加 https://。
+
+/browsercdp close
+关闭连接，终止操纵的浏览器进程并关闭 BrowserCDP 模块。
+
+
+/ver
+查看客户端和系统版本。
+
+/when
+输出当前时间的详细信息。
+
+/calendar [date/month/day/year]
+输出日历。默认输出当月日历。
+参数规则：
+1. `year`：输出全年 12 个月日历（每行 4 个月，共 3 行）。
+2. 其他参数均输出单月日历，支持格式：
+   - `3.4` / `3/4`：当年 3 月，并高亮 4 日
+   - `2027/1/1` / `2028.4.4` / `2030-4-1`：指定年月日，显示对应月份并高亮该日
+   - `15`：当月并高亮 15 日
+   - `April` / `六月`：指定月份
+彩色规则：
+1. 当日（Today）为红色。
+2. 指定高亮日（Selected）为黄色。
+3. 若当日同时为高亮日，使用紫色标记。
+
+/client
+客户端自身相关命令。
+
+/client window
+进入客户端主窗口交互控制界面：
+↑↓←→移动窗口并修改坐标偏移；A/D 减小/增大宽度；W/S 减小高度；Space 切换红色高亮边框；
+J 切换坐标偏移；K 切换尺寸偏移；Ctrl+R 重置所有窗口参数；Esc 退出。
+界面会显示坐标偏移、尺寸偏移、工作区矩形、窗口矩形和客户区尺寸，仅在执行操作后刷新。
+
+/filetime <params...>
+文件时间操作。
+
+/filetime get <hfile/path>
+获取文件时间（创建/修改/访问），支持 it。
+
+/filetime setm/setc/seta [date] [time] <hfile/path>
+【PRO】修改文件时间。date/time 同时为空时会提示输入。
+date: YYYY/MM/DD YYYY-MM-DD YYYY.MM.DD MM/DD MM-DD MM.DD
+time: HH:mm:SS HH:mm
+
+/client path
+输出客户端 EXE 的绝对路径。
+
+/client dir
+输出客户端 EXE 所在目录。
+
+/client workdir
+等价于 /pwd，输出当前工作目录。
+
+/client cmdline
+输出客户端命令行。
+
+/client pid
+输出客户端进程 ID。
+
+/client size
+输出客户端 EXE 的大小。
+
+/client memory
+输出客户端内存占用（Working Set / Private Usage / Peak Working Set）。
+
+/client cpu
+  输出客户端 CPU 时间占用率，按全部逻辑处理器归一化；首次采样最多等待约 2 秒。
+
+/client gpu
+  输出客户端最忙 GPU 引擎的占用率；首次采样最多等待约 3 秒，无法获取时报告不可用。
+
+/client copy [dest=exe]
+复制客户端信息到剪贴板。dest 可选：
+exe（默认，复制 EXE 文件对象）、path、dir、workdir、size、pid、cmdline
+
+/client version
+等价于 /ver。
+
+/client update [start]
+客户端自动更新命令：
+start（默认）异步执行更新流程（check -> plan -> 下载 full package -> 调起 Launcher 安装并退出客户端）；
+免费版会先弹窗确认，再启动 Launcher 静默检查 Gitee Free 目录、下载并安装新版，客户端退出，安装后重新启动。支持 ZIP 和从 .zip.001 开始的连续分片，不执行降级。托盘菜单同样可检查并确认更新。
+
+/client update check
+异步重新检查更新
+免费版检查 Gitee 免费版目录，专业版检查独立更新服务；/about 和 /ver（/version）也会显示对应版本的检查结果。
+
+/client update status
+查看当前更新任务状态；
+
+/client update tls [status|secure|insecure]
+查看或切换更新请求 TLS 策略（默认 secure，insecure 仅建议临时排障）。
+仅专业版可用；免费版 Gitee 更新始终验证 TLS。
+
+/client update base [status/clear/set <http(s)://host[:port][/path]>]
+查看/清空/设置客户端更新 API 基地址。
+仅专业版可用；免费版固定使用 Gitee Free 目录。
+当默认候选地址被网关劫持或返回非 JSON 时，可手动指定服务端实际 API 地址。
+
+/client site
+打开官网：www.wormwake.com/jackalclient
+
+/client home
+用资源管理器打开客户端目录。
+
+/client parent
+输出客户端父进程信息：进程名、进程 ID、进程权限、进程命令行。
+
+/client children
+枚举并输出客户端所有子进程信息：进程名、进程 ID、进程权限、进程命令行。
+
+/client privilege
+输出客户端权限信息：管理员 / 系统 / TrustedInstaller / UIAccess / 各项 SeXXXName 特权。
+
+/exit
+/quit
+/ausgang
+异步退出。
+
+/exitsync
+同步退出。
+
+/echo <string...>
+回显文本。
+
+/notify [msg...]
+发出一条通知。
+
+/notifydict [msg...]
+尝试在字典中找到对应的翻译词汇后，发出一条通知。
+
+/chatbar add [msg...]
+为聊天栏添加一条新消息。
+
+/chatbar clear
+清空聊天栏消息。
+
+/islandtip [msg...]
+在灵动岛上显示一条临时文本。
+
+/islandprogress <params...>
+/progress <params...>
+设置灵动岛的进度条。详细参数请使用 /help progress
+
+/progress test <time_ms> [text...]
+测试灵动岛进度条。时间为 time_ms 毫秒， 文本为 text ，默认文本为 Sleeping...
+
+/progress settext <text...>
+设置灵动岛进度条文本。
+
+/progress setvalue <percentage>
+设置灵动岛进度条的进度（0~100）。
+
+/progress addvalue <value>
+增加灵动岛进度条的进度。
+
+/progress start
+开始灵动岛进度条。
+
+/progress end
+结束灵动岛进度条。
+
+/fancytext [content...]
+发送一条花式文本。
+
+/wintoast [msg...]
+/traytip [msg...]
+/traywarn [msg...]
+/trayerror [msg...]
+使用托盘发送消息。/traywarn 发送警告，/trayerror 发送错误。
+
+/msgboxtip [msg...]
+弹出一个对话框，显示一条消息。
+
+/msgbox <args...>
+可控对话框相关命令。
+
+/msgbox new/create [msg...]
+创建一个可受 Dialog Physics 物理弹窗模块控制的对话框，显示msg消息。
+
+/msgbox multicreate <cnt> [msg...]
+创建 cnt 个可受 Dialog Physics 模块控制的对话框，显示msg消息。
+
+/msgbox clear
+清空登记过的对话框。
+
+/msgbox list
+枚举登记过的对话框信息。
+
+/msgbox2 <args...>
+客户端模拟对话框相关的命令。
+
+/msgbox2 test
+测试对话框。
+
+/msgbox2 new/create [msg...]
+创建一个对话框，显示msg消息。
+
+/msgbox2 multicreate <cnt> [msg...]
+创建 cnt 个对话框，显示msg消息。
+
+/msgbox2 clear
+清空对话框。
+
+/variables
+显示所有内置变量。如需列举环境变量，请使用 /set 命令。
+%cpu% / %cpu_client% 为客户端 CPU 占用率，%cpu_system% 为系统 CPU 占用率；均为两位小数，不附带百分号。
+%gpu% / %gpu_client% 为客户端最忙 GPU 引擎占用率，%gpu_system% 为全部显卡中最忙物理引擎的系统占用率；均为两位小数，不附带百分号。%gpu_name% 为当前桌面显卡名称。
+%memory% 为客户端工作集；%memory_used% / %memory_total% / %memory_free% 为系统已用、总量和可用物理内存；%commit_used% / %commit_total% 为系统提交量和提交上限，内存值附带大小单位。
+- %cpu_kernel%：系统 CPU 内核占用，保留两位小数、不带百分号。
+- %memory_client% / %memory_working_set%：客户端工作集，与 %memory% 相同；%memory_private%：客户端私有提交；%memory_cache% / %memory_kernel%：系统缓存与内核内存。内存值附带大小单位。
+- %disk_read% / %disk_write%：系统物理磁盘合计读写速率；%disk_activity%：物理磁盘平均活动率，两位小数、不带百分号。
+- %io_read% / %io_write%：客户端 I/O 读写速率，包括文件、管道和设备。
+- %network_system%：所选网卡的上下行总速率；%network_download% / %network_upload%：下载与上传速率；%network_capacity%：收发链路容量之和；%network_client%：客户端网络值，当前显示未知 -。网卡范围沿用 Performance HUD 的 Network Interfaces。
+- 所有速率变量按文件大小单位设置格式化并带 /s，独立于 HUD 的 Mbps 显示设置；%processes% / %threads% 为系统进程与线程数，%handles_client% / %handles_system% 为客户端与系统句柄数，均为整数。
+以上动态指标与 Performance HUD 使用相同采样口径，首次采样或数据不可用时显示 -，也可用于 CustomHUD 和 Scoreboard。%cpu_threads% 统计全部处理器组的逻辑线程，%cpu_cores% 为物理核心。
+%charging% 按实际充电状态返回 true / false，单独接通电源不表示正在充电；状态未知时显示 -。
+%minecraft_scene% 表示当前或最近活动的 Minecraft 实例场景，例如 Skywars；没有实例或场景未知时显示 Unknown，也可用于 CustomHUD 文本。
+
+/variables <enable>
+启用或禁用命令行的内置变量。使用时请用百分号包裹变量。enable 填写布尔值。
+
+/set [args...]
+和dos命令set用法相同：
+设置环境变量 /set key=value
+枚举环境变量 /set
+例如枚举A开头的环境变量 /set A
+
+/envvar <args...>
+系统环境变量管理命令。所有操作均需要管理员权限。
+
+/envvar list
+列举所有系统环境变量。
+
+/envvar search <key...>
+按名称模糊查找系统环境变量，支持同时输入多个关键词。
+
+/envvar get <key>
+读取指定系统环境变量。
+
+/envvar set <key> <value...>
+设置系统环境变量。需要管理员权限。
+
+/envvar copy <key>
+将指定系统环境变量的原始值复制到剪贴板。
+
+/envvar paste <key>
+将剪贴板文本设置为指定系统环境变量的值。
+
+/envvar path list
+按顺序列举系统 Path 中的所有目录项。
+
+/envvar path add <path...>
+向系统 Path 添加一个目录。
+
+/envvar path remove <path...>
+从系统 Path 中删除指定目录。允许清理已经失效的旧目录项。
+
+/envvar clear <key>
+/envvar delete <key>
+删除指定系统环境变量，并向系统广播环境变量变更。需要管理员权限。
+
+
+/initassoc
+初始化客户端相关文件扩展名的文件关联。 (WIP)
+
+
+/ipaddress [ip1;ip2;...]
+/ipaddressex [ip1;ip2;...]
+显示 IP 地址地理位置信息。如果不填参数则显示当前 IP 地址位置。/ipaddressex 命令显示人工智能对该地的描述。
+
+/iphorror [ip1;ip2;...]
+/iphorrorex [ip1;ip2;...]
+显示 IP 地址恐吓段落。如果不填参数则显示当前 IP 地址位置。/ipaddressex 命令则使用人工智能生成段落。
+
+
+/tcptable1
+/tcptable2
+/tcptable3
+获取当前计算机的所有 TCP 连接。/tcptable2 还会获取外部IP的具体位置。（外国IP只能具体到国家）。 /tcptable3 还会显示该IP的大洲、地区、经纬度。
+
+/device help
+显示/device命令帮助。
+
+/device audio [get]
+获取当前默认音频设备。
+
+/devices
+/device list/enum/show/display
+显示系统设备列表。
+
+/volume [args...]
+/volume get [pid]
+如果不指定pid，则获取系统音量。否则获取指定进程音量。
+
+/volume enum/show/display/list
+展示系统混音器。包括系统音量和各个进程音量。
+
+/volume set [pid] <volume>
+pid不填时，设置系统音量 (0~100)；否则为设置某进程音量 (0~100)。
+
+/vdesk <args...>
+/virtualdesktop <args...>
+/virtualdesktops <args...>
+虚拟桌面相关命令。
+
+/vdesk list
+/vdesk ls
+/vdesk show
+/vdesk enum
+彩色列出当前所有虚拟桌面，并标记当前桌面。
+
+/vdesk current
+/vdesk cur
+/vdesk status
+显示虚拟桌面总数与当前桌面编号。编号从 1 开始。
+
+/vdesk switch <index>
+/vdesk sw <index>
+/vdesk goto <index>
+/vdesk set <index>
+切换到指定虚拟桌面。index 从 1 开始。
+
+/vdesk next
+/vdesk +
+切换到下一个虚拟桌面；到末尾后循环到第一个。
+
+/vdesk prev
+/vdesk previous
+/vdesk -
+切换到上一个虚拟桌面；到开头后循环到最后一个。
+
+/vdesk new [switch]
+/vdesk create [switch]
+/vdesk add [switch]
+新建虚拟桌面。追加 switch/goto/true/1 时会在创建后立即切换到新桌面。
+
+/vdesk delete [index|current] [fallback_index]
+/vdesk del [index|current] [fallback_index]
+/vdesk remove [index|current] [fallback_index]
+/vdesk rm [index|current] [fallback_index]
+删除虚拟桌面。默认删除当前桌面；fallback_index 指定删除后切换到的备用桌面，省略时自动选择相邻桌面。不能删除最后一个虚拟桌面。
+
+
+/openurl <url...>
+打开链接。URL 中的中文、空格等字符会使用 curl escape 规则进行百分号编码后再交给系统打开。
+
+/github <args...>
+Github 相关命令。
+
+/github open <repo>
+在浏览器中打开 GitHub 仓库。repo 支持 user/repoName、github.com/user/repoName 或 https://github.com/user/repoName。
+
+/github stats <repo>
+通过 GitHub REST API 彩色输出仓库统计信息，包括简介、所有者、Star、Fork、Issue、许可证、功能开关、时间线、克隆地址和语言占比等。
+
+/gittracker <cmdline...>
+按 GitTracker 规则解析一条 git 命令行，输出识别到的 Git 意图、HUD 文本和图标。
+示例：/gittracker git commit -m "update docs"
+
+/smtc list
+枚举当前系统所有 SMTC 会话，彩色输出标题、艺术家、来源、播放状态，并在存在时间轴时输出进度条。
+
+/smtc pause [id=1]
+暂停指定 SMTC 会话（#id，默认为第 1 个）的媒体播放。
+
+/smtc resume [id=1]
+恢复指定 SMTC 会话的媒体播放。
+
+/smtc next [id=1]
+切换到指定 SMTC 会话的下一曲目。
+
+/smtc prev [id=1]
+切换到指定 SMTC 会话的上一曲目。
+
+/musicoverlay status
+彩色输出当前 MusicOverlay 的音乐信息、播放状态、时间轴及其位置和时长来源、检测方式、回退原因、ELOG 状态与内存适配状态；内存方式区分预设、缓存学习结果和现场 Learner。网易云 SMTC 来源同时显示网易云检测结果；其他播放器显示专用时间轴链路、SMTC 回退状态及样本年龄。开启 Developer 模块后额外显示进程、模块构建、基址、属性地址及具体偏移。
+
+/musicoverlay cover [path...=output\]
+导出当前 MusicOverlay/SMTC 封面到指定路径；未指定时保存到 output 文件夹。
+
+/betterlyrics status
+彩色输出 BetterLyrics 当前状态；会根据 OCR / Hook Render / Driver (PRO) / SMTC 模式显示不同的窗口、Hook、歌词、时间轴、翻译与灵动岛状态信息。
+逐字歌词状态包含查找开关、已选来源、实际来源、来源歌曲 ID、加载状态、计时行数与片段数、文本映射计数、最近一次映射失败详情和播放时钟；获取失败时显示候选数量、匹配分数、时长与具体拒绝原因，AMLL 未收录会标为 not indexed。
+Hook Render 与 Driver+ 回退可查看手动计时状态、重复歌词候选数量和自动识别的单曲循环次数。
+最接近版本等待核实时会显示已完全匹配的不同歌词句数；纯音乐提示导致停止查找时会显示跳过原因。
+
+/betterlyrics stat
+/betterlyrics st
+`/betterlyrics status` 的简写。
+
+状态输出会额外显示当前统一歌曲解析的 provider、歌曲 ID、匹配分数和解析来源。
+
+/betterlyrics export <format> [path=output/Subtitles...]
+使用 NeteaseDriver 获取当前歌曲歌词和时间轴并导出字幕。format 支持 srt、lrc、sbv；未指定路径时保存到 output\Subtitles。
+
+/betterlyrics exportraw <format> [path=output/Subtitles...]
+导出当前歌曲的原文歌词和时间轴，不包含译文。format 支持 srt、lrc、sbv；未指定路径时保存到 output\Subtitles。
+
+/music [path...]
+如果不指定参数，则切换 Music 模块。
+如果指定参数，则同步播放指定的音乐。（只能是wav或mp3）
+默认不允许同一音频同时播放；可在 Music 模块中启用 Allow Same Audio Simultaneous Playback。
+如果要异步播放，请使用 /async music [path...]
+
+/isomusic [path...]
+使用音频隔离模式同步播放指定的音乐。（只能是wav或mp3）
+如果要异步播放，请使用 /async isomusic [path...]
+
+/meme
+枚举所有梗。
+
+/meme <name>
+同步触发一个梗。
+
+/ls
+枚举当前目录文件。
+
+/break
+/exitshell
+/quitshell
+关闭命令行 (Shell 模块)。
+
+/killshell
+/terminateshell
+强制关闭命令行 (Shell 模块) ，会终止线程，可能会导致客户端不稳定，请注意。
+
+
+/assert <condition_expr...>
+断言。如果条件表达式 condition_expr 为假，则终止当前命令执行环境。
+对于一个批处理文件，会终止其执行。对于命令行，则只是报错。
+对于条件表达式：
+it
+检查 it 的有效性。如果是句柄则检查句柄有效性，否则就是强制转换成 bool 类型。
+proc_exists <pid/procname...>
+检查进程是否存在。
+
+
+
+/interpret <path...>
+同步解释执行一个客户端批处理文件(.jbat)或者宏文件(.jm)。
+
+/perform <path...>
+异步解释执行一个客户端批处理文件(.jbat)或者宏文件(.jm)。
+
+/exclusive [enable]
+切换命令行沉浸模式。沉浸模式开启后，HUD将会隐藏。
+enable 是布尔类型，不填则表示切换。
+
+
+/chatter <content...>
+/tchatter <content...>
+/bchatter <content...>
+/rchatter <content...>
+/hchatter <content...>
+/vchatter <content...>
+发送一条弹幕。/tchatter 发送置顶弹幕。 /bchatter 发送置底弹幕。 /rchatter 发送反向弹幕。/hchatter 发送普通或反向弹幕。/vchatter 发送置顶或置底弹幕。
+
+/danmakubuffer
+显示弹幕池缓冲区。
+
+/title <content...>
+显示一条标题信息。
+
+/typewriter init [hwnd=foreground]
+以指定窗口句柄初始化 Typewriter。默认使用当前前台窗口，支持 foreground、fg、it、jc_hwnd、jc_hwnd_console、十进制句柄和 0x 十六进制句柄。
+
+/typewriter start [timedown=10]
+在指定倒计时后启动 Typewriter。如果尚未初始化，会自动使用倒计时结束时的当前前台窗口初始化。最后五秒每秒显示一次 TitleTip。
+
+/typewriter pause
+暂停当前 Typewriter。
+
+/typewriter stop
+停止当前 Typewriter，并清空目标窗口与内容。
+
+/typewriter status
+彩色输出当前 Typewriter 状态、目标窗口和进度。
+
+/debugstr [msg...]
+/dbgstr [msg...]
+使用 OutputDebugString 输出一条调试信息。
+
+/translate [content...=clipboard]
+/translatecopy [content...=clipboard]
+/translateto <lang> [content...=clipboard]
+/translatetocopy <lang> [content...=clipboard]
+/translateloop <times> [content...=clipboard]
+/translateloopcopy <times> [content...=clipboard]
+在线翻译功能，使用 Translator 模块当前选择的 Mode，不再优先尝试旧 QQ 翻译接口。translateto 可指定目标语言， translateloop 将会把文本按每一种语言轮流进行翻译，最后翻回原先的语言，共翻译 times 次。
+如果结尾是copy，则会将结果复制到剪贴板。
+
+/translateoffline <from> <to> [content...=clipboard]
+使用 OpenCC 扩展进行离线转换。首次使用缺少扩展时自动联网下载；安装完成后重新执行，后续转换无需联网。
+支持的语言缩写有：s简体中文，t繁体中文，hk香港，tw台湾繁体，jp日本汉字
+
+/pinyin <all|notone|caps> [content...=clipboard]
+汉字转拼音。`notone` 输出无音调，例如 `ni hao`；`caps` 输出首字母，例如 `n h`；`all` 将依次输出上述两种形式，每种占一行。
+如果不填写 content，则读取剪贴板文本；如果填写 `it` 且 `it` 当前是字符串变量，则使用代词变量 `it` 的文本。
+
+/memeizer [content...=clipboard]
+生草机翻译。相关设置请到生草机模块进行配置。
+
+/save
+立即保存客户端配置。
+
+/chinese
+/cn
+打开汉化。
+
+/english
+/en
+关闭汉化。
+
+/hide
+/hidden
+隐藏。（启用Hidden模块）
+
+/admin [cmdline...]
+以管理员身份运行。若不指定参数则为自启；指定参数时运行外部命令行。
+
+/uacbypass [cmdline...]
+调用 UACBypass 获取管理员权限。若不指定参数则为自启；指定参数时运行外部命令行。
+
+/system [cmdline...]
+以系统身份运行。若不指定参数则为自启；指定参数时运行外部命令行。
+
+/ti [cmdline...]
+/trustedinstaller [cmdline...]
+以受信任安装者权限运行。若不指定参数则为自启；指定参数时运行外部命令行。
+
+/adminrestart <hprocess>
+[PRO] 对指定进程执行管理员权限重启：
+检查进程存在 -> 检查为普通用户身份 -> 检查可定位进程路径 -> 获取命令行 -> 杀进程 -> 以管理员权限按原命令行重启。
+任一步失败即中断并报错。
+
+
+/uiaccess [cmdline...]
+以 UIAccess 权限运行。如果不指定参数，则为自启。
+
+
+/enable <ModuleName>
+/e <ModuleName>
+/disable <ModuleName>
+/d <ModuleName>
+/toggle <ModuleName>
+/t <ModuleName>
+/<ModuleName>
+改变模块开关状态。e开头为启用，d开头为禁用，t开头或者直接模块名则为切换。
+
+/enables
+/enabled
+查看启用了哪些模块。
+
+
+/timestamp [timestamp=now]
+/time [params.../timestamp=now]
+查看当前时间戳及其字符串形式。/time 还可以有很多子命令。
+
+/time sync [method=web/memory]
+同步系统时间。需要管理员权限。web表示用网络时间同步，memory表示用内存时间同步。使用该命令不会修改 TimeManager 模块的开关状态。
+
+/time restore [method=web/memory]
+关闭 TimeManager 模块后再执行 /time sync。需要管理员权限。
+
+/time set <timestamp/string>
+/time set <year> <month> <day> <hour> <minute> <second>
+/time set <hour> <minute> <second>
+/time set <hour> <minute>
+/time setonce <timestamp/string>
+/time setonce <year> <month> <day> <hour> <minute> <second>
+/time setonce <hour> <minute> <second>
+/time setonce <hour> <minute>
+设置系统时间。需要管理员权限。set 会打开 TimeManager 模块且自动修改模块配置使得符合你的命令参数。而 setonce 为单次操作，不会打开 TimeManager 模块。注意 <string> 参数表示你可以用字符串形式修改时间，包括下面的格式：
+YYYY/MM/DD
+YYYY/MM/DD HH:mm:SS
+YYYY/MM/DD HH:mm
+MM/DD
+MM/DD HH:mm:SS
+MM/DD HH:mm
+HH:mm:SS
+HH:mm
+
+/time memory
+显示当前 TimeManager 存储到内存中的修改数据。
+
+/time speed [value]
+/time accelspeed [value]
+查看或设置 TimeManager 的加速倍率（Acceleration Speed）。不指定 value 时仅显示当前模式和加速倍率。
+
+/time accelerate [speed]
+/time accel [speed]
+切换 TimeManager 到 Accelerated 模式并启用模块。需要管理员权限。该模式只修改时间流速，不直接设置固定时间点和偏移量。
+也可以不填 speed，这时使用 TimeManager 配置中的 Acceleration Speed。
+如果当前模式属于 Offset 系列，则会切换到 Offset Accelerated；如果属于 Set 系列，则会切换到 Set Accelerated。
+
+/time offset <expressions...>
+/time offsetonce <expressions...>
+对系统时间进行偏移。需要管理员权限。offset 会打开 TimeManager 模块且自动修改模块配置使得符合你的命令参数。而 offsetonce 为单次操作，不会打开 TimeManager 模块。expressions 表达式需要符合下面的格式：
+单位操作符数值
+单位包括：year=yr=y, month=mon, day=d, hour=hr=h, minute=min=m, second=sec=s
+操作符包括：+ - =  （其中如果使用=，则用算法将其转为+或-）
+数值就是纯数字。示例：/time offset hr+1 m-10 sec=50   表示时间+1小时，-10分钟，秒设为50
+
+/err [code]
+/error [code]
+/lasterr [code]
+/lasterror [code]
+不带参数：查看上一个 Win32 错误。
+带参数：解析指定错误码（十进制或 0x 十六进制），先从内置字典查找描述，再用 WinAPI 格式化输出。
+
+
+/sleep <duration>
+/sleepms <duration>
+等待 duration 毫秒。
+
+
+/sleeps <duration>
+/sleepsec <duration>
+等待 duration 秒。可以是小数。
+	
+	
+/it
+具体查看代词 it 的情况，将会详细展开句柄的信息。
+
+/irc
+切换IRC聊天室模块状态（最新 Realm WS 系统）。
+
+/irc login <user> [pass=prompt]
+登录 Realm 账号。user 为用户名。如果不填密码pass，则会让你输入（推荐，这样不会存储在命令历史中）。
+
+/irc email send register <email>
+向指定邮箱发送注册验证码。
+
+/irc email send reset <email>
+向指定邮箱发送重置密码验证码。
+
+/irc register <user> <pass> <email> <code> [card]
+注册 Realm 账号并自动登录。code 为邮箱验证码；card 为 Pro 激活码（Pro 版可选）。
+
+/irc resume
+使用本地 token 自动恢复登录。
+
+/irc guest
+[FREE] 使用访客登录。
+
+/irc password change <newPassword>
+登录后修改密码（30 秒冷却，newPassword 可包含空格）。
+
+/irc password reset <user/email> <code>
+未登录重置密码（60 秒冷却）。成功后会发送随机密码到邮箱。
+
+/irc logout
+退出当前登录并断开 WS 连接。
+
+/irc status
+查看 WS/认证/IRC 加入状态，并显示当前经验等级与经验进度。
+
+/irc limitations
+输出聊天室相关限制信息，包括昵称命名规则、发言限频、发言内容规定、封禁/禁言与本地屏蔽等。
+
+/irc setname <name>
+设置聊天室用户昵称（Title 字段）。每天仅可修改一次，且不得含敏感内容。
+
+/irc list
+查看当前在线用户数量。PRO 下按用户组分组显示在线用户，格式为：
+[前缀] title - (username) #id
+
+/irc announce list [page=1]
+拉取 IRC 公告列表（Realm WS 最新系统）。
+
+/irc report <type> [detail...]
+【WIP 维护中】举报用户行为。type 为举报类型（如 crack），detail 为补充说明（可选）。
+
+/irc block <name>
+/irc unblock <name|all|*>
+【PRO】屏蔽/取消屏蔽指定用户（用分号分隔多个名字）。
+
+/irc send [msg...]
+发送一条聊天室公共信息（Realm WS 最新系统）。你需要先登入IRC并启用模块。
+如果不填 msg，将会打开一个框，你可以在里面输入（也可以输入中文）。
+当前不支持私聊。友善交流讨论。
+
+/irclegacy
+切换IRC聊天室模块状态（旧版 Legacy 系统）。仅在 System Type=Legacy 时可用。
+
+/irclegacy send [msg...]
+发送一条旧版聊天室公共信息。如果你启用了IRC模块的Fast Send With # Prefix Command选项，你可以直接使用#开头的字符串快捷发送消息。例如：#hello-world
+如果不填msg，将会打开一个框，你可以在里面输入（也可以输入中文）。或者使用 ## 也可以。
+当前不支持私聊。友善交流讨论。
+
+/irclegacy getname
+获取自己的实际用户名（Legacy）。
+
+/irclegacy register <name>
+/irclegacy setname <name>
+注册当前计算机的聊天室用户名称（Legacy）。名称为 name ，不能含空格。如果检测到名称被占用且不为自己，就不能修改。
+
+/irclegacy queryuser <name>
+查询 name 用户名是否被占用（Legacy）。
+
+/irclegacy list
+Realm 已登录且用户组为 2 时显示在线用户名和时长；其他用户仅显示在线人数。
+
+/irclegacy announce list [page]
+查看全局公告。新增、删除和清空公告要求 Realm 已登录且用户组为 2。
+
+/irclegacy users、user、用户前缀、用户处罚、用户增删改、全局数据及消息维护子命令
+要求 Realm 已登录且用户组为 2；启用 Developer 模块本身不再授予这些权限。
+
+/irclegacy block <name>
+[PRO] 屏蔽指定用户的消息（Legacy）。会添加到模块配置中，随时可以改。收到被屏蔽用户的消息时，什么也不会显示。
+
+/irclegacy unblock <name>
+/irclegacy unblock all/*
+[PRO] 取消屏蔽指定用户的消息（Legacy）。
+
+/font <params...>
+字体相关命令。
+
+/font name
+显示当前字体名称。
+
+/font switch <name/path>
+切换字体并触发自动重载。name 必须是 GUI 选项 Font 的可选项；path 仅支持 .ttf 文件，支持双引号包裹带空格路径。
+
+/font codepoints
+彩色输出主字体及 FancyText（默认/中文/英文/日文）、Title 独立字体的 codepoints 数量、上限、加载状态与实际路径。
+
+/font reload
+重新加载字体。
+
+/font pop <count>
+卸载 count 个最早加入的额外字体 codepoints，并重新加载字体以释放内存。
+
+/font poc <on/off/status>
+启用、关闭或查看 FreeType + HarfBuzz + MSDF 内置验证层。该验证不会替换现有字体渲染。
+
+/peparser [path/it]
+[PRO] 解析 PE 文件结构（EXE/DLL/等），支持 DOS/NT 头、节区表、导入表、导出表等详细信息，彩色输出。
+参数规则：
+1. 不填参数时，按以下优先级取路径：
+   Clipboard 单文件 -> it(hfile/string) -> Pe Parser 模块配置项 Path
+2. 参数为 it 时：
+   - it 类型为 hfile：使用该文件句柄对应路径。
+   - it 类型为 string：使用该字符串作为路径。
+3. 参数为其他字符串时：按路径处理。
+限制：
+1. 路径无效或文件不是合法 PE 会报错。
+2. 文件大小超过 50MB 会拒绝读取并报错。
+
+/nickgenerator <mode>
+/nickgenerator english/neteasemc/normalrandom/japaneserandom
+生成一个随机昵称。mode 可选 english / neteasemc / normalrandom / japaneserandom。
+
+
+/calc [expr...]
+/calculate <expr...>
+/calccopy <expr...>
+/getcalc <expr...>
+前者如果参数不填，则异步启动一个计算器。
+否则，计算并输出数学表达式 expr 的值。支持四则运算、**乘方运算、三角函数、反三角函数、双曲三角函数、expr、sqrt、pow、random()、randint(a,b)、uniform(a,b)
+普通表达式会优先由客户端本地计算；本地暂不支持的表达式才会回退到 PowerShell。部分函数会先由客户端预计算：avg、median、mode、min、max、range、sum、prod、var、svar、std、sstd、pct、quartile、gmean、hmean、corr、cov、linreg、gcd、lcm、prime、factor、fact、perm、comb。
+示例：std(1,2,3,4,5)。pct(p, values...) 中 p 支持 0..1 或 0..100；quartile(q, values...) 中 q 为 0..4；corr/cov/linreg 使用成对点参数，例如 corr(x1,y1,x2,y2,...)，linreg 返回斜率；prime(n) 返回 1/0，factor(n) 返回最小非 1 因子。
+当输入内容无法匹配为已知命令时，会尝试作为数学表达式计算，例如直接输入 sin(1+1)。
+注意：本地计算不需要启动 PowerShell，只有少数兜底表达式会调用 PowerShell。
+
+calculate 命令会输出处理后的表达式并输出用时。
+calccopy 命令如果成功，将会将结果写入剪贴板。
+getcalc 命令如果成功，将会将结果以字符串形式写入it
+
+
+/quickrun <command...>
+/quickrunex <command...>
+快速执行。如果不认识这个程序，则会自动开始全盘扫描并记录。/quickrunex 始终让用户选择。如果想中止扫描，请手动关闭 QuickRun 模块。
+
+
+/what
+/wtf
+/what [text...=clipboard]
+/wtf [text...=clipboard]
+让 AI 解读一段文本。
+
+/what is <term>
+/wtf is <term>
+【PRO】在 Wikipedia 上搜索有关词汇的信息。
+
+/what window [hwnd=it]
+让 AI 解读一个窗口（会自动OCR）
+
+/what process [pid=it]
+让 AI 解读一个进程
+
+/cmd [param...]
+/runcmd [param...]
+/newcmd [param...]
+/execcmd [param...]
+
+运行命令提示符。
+- /cmd, /runcmd: 同步
+- /newcmd: 异步，新窗口
+- /execcmd: 异步，同一个窗口
+
+
+/cmds
+查看所有命令提示符的进程信息。
+
+
+/killcmd
+杀死所有命令提示符。
+
+/killps
+杀死所有 PowerShell。
+
+
+/toastesp install
+打开 ToastESP 的 WinRT 安装向导，后台执行 output/Extensions/jd-toast-winrt 目录中的 Install-ToastWinRT.ps1 -Guided。缺失扩展时先下载，完成后再次执行本命令；下载不会自动信任证书或注册身份。先关闭正在运行的 WinRT 通知透视，确认向导后按提示操作；重复调用不会并行安装。
+流程为：检查组件与签名 → 必要时确认信任匹配公钥并同意 Windows UAC → 为原普通用户注册身份 → 自动选择 WinRT 并启动 ToastESP → Windows 请求通知访问时选择允许。只有证书信任步骤提权，身份注册仍由原普通用户执行。
+需要完整组件和已签名的 JDToastIdentity.msix，不为普通用户生成签名密钥。相同目录、版本及架构已注册时直接启动；需要替换已有注册时另行确认，并要求关闭所有客户端的通知透视。拒绝或取消安装不会自动启动模块。
+
+/toastesp history
+查看 ToastESP 最近 10 条通知记录，包含来源、标题、正文和过滤状态。被关键词或屏蔽词过滤的通知也会记录。
+
+/toastesp info <id>
+查看指定通知记录的来源、进程名、标题、正文、时间和过滤状态。记录只保留最近 10 条，进程名无法从通知来源数据获取时显示 Unknown。
+
+/autostart
+切换该模块。
+
+/autostart check
+检查注册表启动项、已启用的计划任务及自动启动服务。注册表项仍可能受 Windows“启动应用”开关控制。
+
+/autostart enable [method]
+/autostart add [method]
+开启指定方式的开机自启。method 为 Registry、"Scheduled Task" 或 Service；省略时使用模块所选方式。Registry 使用当前用户注册表，无需管理员权限；另两种方式需要管理员权限。计划任务在当前用户登录时启动；服务在开机时就绪，等待登记用户登录后启动界面。再次启用可更新现有启动项。
+
+/autostart disable [method]
+/autostart remove [method]
+关闭指定方式的开机自启，method 同上。Registry 无需管理员权限；另两种方式需要管理员权限。不同方式分别管理，切换时请先关闭旧方式，避免重复启动。
+
+/pwd
+输出当前工作目录。
+
+/cd [path...]
+/chdir [path...]
+切换当前工作目录。注意，不需要指定/d参数，如果有会自动去除。后面的路径可以不加双引号。支持 /cd D: 这类盘符写法，会切换到对应盘符根目录。如果要切换到上一个目录，可以使用 /chdir .. 命令。/chdir 命令成功执行后，会输出当前工作目录，而 /cd 不会。
+
+/rm <path...>
+/remove <path...>
+/rmcom <path...>
+/removecom <path...>
+删除文件或目录。后两个使用COM接口（支持撤销）。前两者如果目标为文件夹，则必须保证文件夹为空。
+
+
+/hexview [text...]
+十六进制查看字符串。如果不指定参数则读取剪贴板文本。
+
+/hexviewfile <filepath...>
+十六进制查看指定文件。
+
+/hexviewproc <pid/hprocess/hwnd>
+十六进制查看进程并输出到文件。
+
+
+/cleardumps
+/clearcrashlogs
+清空客户端崩溃转储文件 (crashlog\*.dmp)
+
+
+/file <path...>
+根据文件内容辨别文件类型，较为基础，只能判断一小部分类型。
+
+/image <subcommand...>
+使用 Windows WIC 查看和转换图片格式，无需安装 PowerShell 命令或额外转换工具。
+
+/image formats [--json]
+列出当前系统实际安装的 WIC 图片解码器与编码器，包括扩展名、名称和动图支持情况。
+
+/image info <input> [--json]
+显示图片格式、尺寸、帧数、像素格式、Alpha、EXIF 方向和动图支持情况。
+
+/image convert <input> <output> [options]
+异步转换单张图片的指定帧。目标格式由 output 的扩展名决定；默认保留比例并适配尺寸。
+
+/image batch <input-dir> <output-dir> --to=<format> [options]
+异步批量转换图片，默认扫描当前层且保留子目录结构；未指定 --include 时使用系统解码器支持的全部图片扩展名。
+
+通用选项：
+--width=N / --height=N：设置目标尺寸，范围为 1..16384。只填写一项时按比例缩放。
+--fit=contain|cover|stretch：contain 在完整画布内适配，cover 填满并居中裁剪，stretch 拉伸；后两者需要同时设置宽高。
+--background=#RRGGBB 或 #RRGGBBAA：设置画布和透明区域的背景色；不支持 Alpha 的格式默认使用白色。
+--quality=1..100：设置 JPEG、WebP、HEIF 等有损格式的质量，默认 90。
+--frame=N：选择 GIF、TIFF 等文件的帧，默认第一帧。
+--keep-metadata：尽量复制兼容的元数据并保留几何方向；默认移除元数据。
+--overwrite：允许覆盖已存在的目标文件；默认拒绝覆盖。
+
+批量选项：
+--recursive：递归扫描子目录。
+--include=jpg,jpeg,png：只处理指定扩展名，多个扩展名使用逗号分隔。
+
+示例：
+/image formats
+/image info "C:\Images\test.webp" --json
+/image convert "C:\Images\sign.png" "C:\Images\sign.jpg" --background=#FFFFFF --quality=92
+/image convert "C:\Images\large.png" "C:\Images\small.webp" --width=800 --height=600 --fit=cover
+/image batch "C:\Images\Input" "C:\Images\Output" --to=webp --recursive --quality=88 --overwrite
+
+/ads <subcommand...>
+专业版独有。查看和管理文件或目录的 NTFS 备用数据流（ADS）。宿主路径和流名是两个独立参数；包含空格时请使用英文双引号。所有写入和覆盖操作均按二进制处理。
+
+/ads list <host-path> [--json]
+列出宿主文件或目录的所有命名 $DATA 流，不包含默认数据流。--json 输出结构化结果。
+
+/ads info <host-path> <stream-name> [--json]
+显示指定数据流的名称与 64 位字节大小。
+
+/ads read <host-path> <stream-name> [--text|--hex] [--max-bytes <n>]
+有限预览数据流。默认使用十六进制，默认最多读取 64 KiB，硬上限为 1 MiB；--text 会转义控制字符。
+
+/ads create <host-path> <stream-name>
+创建一个空数据流；同名流已经存在时失败。
+
+/ads import <host-path> <stream-name> <source-file> [--overwrite]
+将普通文件的二进制内容导入数据流。覆盖现有流必须显式使用 --overwrite。
+
+/ads export <host-path> <stream-name> <destination-file> [--overwrite]
+将数据流导出为普通文件。覆盖现有文件必须显式使用 --overwrite。
+
+/ads copy <source-host> <source-stream> <destination-host> <destination-stream> [--overwrite]
+将数据流复制到另一个宿主及流名。覆盖现有目标流必须显式使用 --overwrite。
+
+/ads rename <host-path> <old-stream-name> <new-stream-name> [--overwrite]
+重命名数据流。该操作通过复制后删除旧流完成；如果删除旧流失败，会保留两个流并报告部分失败。
+
+/ads delete <host-path> <stream-name> --yes
+永久删除指定数据流但保留宿主文件。数据流不能进入回收站，因此必须显式提供 --yes。
+
+/where <keyword...>
+先调用系统原生 where 命令查找；如果 Everything 模块已启动，则继续用 Everything 粗略搜索，并彩色输出前十个 Everything 结果，格式为“短文件名 - 绝对路径”，文件名中的关键词会以粉色高亮。若仍有更多 Everything 结果，会提示使用 /findfile ... 查看完整结果。
+
+/codex <args...>
+Codex 信息管理工具。默认打开 Dashboard 面板，汇总 Codex 根目录、版本、模型、Provider、推理强度、沙盒、Skills 和 Sessions 数量。如果提供了参数但没有命中下列内置子命令，会预览将要执行的 codex 命令行，按 Enter 确认后直接调用 codex 并传递参数，按 Esc 取消。
+
+/codex config
+读取 .codex\config.toml 与 auth.json 并彩色显示关键配置；当 PrivacyProtect 模块开启时，API Key、Token、Secret、Auth 等敏感值会自动隐藏为星号。
+
+/codex skills
+枚举 .codex\skills 与 .codex\vendor_imports\skills 中包含 SKILL.md 的技能目录，并以二维表输出名称、显示名、来源、路径。
+
+/codex new [params...]
+创建新的 Codex CLI 窗口。params 会原样追加到 codex 后面，例如 /codex new --model gpt-5.5 等价于在新的 cmd 窗口中执行 codex --model gpt-5.5。
+
+/codex terminate all
+结束所有 codex.exe 以及由其派生的相关子进程。
+
+/codex sessions
+显示会话数量、最近会话、session-id 与首句用户 Prompt。
+
+/codex files
+列出常用 Codex 本地文件及大小。
+
+/codex running
+输出当前运行的 Codex 进程树。
+
+/codex help
+显示 /codex 系列命令帮助。
+
+/link create <path> [dest=desktop]
+/link info <path>
+/link stats [dir=desktop]
+快捷方式工具。create 会为目标 path 创建 .lnk 快捷方式，dest 不填时创建到桌面；dest 可以是目录或完整 .lnk 路径，也可写成 dest=<path>。info 会解析单个快捷方式并彩色输出目标、参数、工作目录、图标和有效状态。stats 会统计目录中的 .lnk 与 .url 快捷方式有效率、目标路径占比、目标文件类型占比和 URL 协议占比（如 https、steam 等）。path、dest、dir 均支持双引号包裹空格路径，stats 支持以反斜线结尾的目录。
+
+/findfile <keywords...>
+/findfileb <keywords...>
+通过 Everything 软件搜索指定的文件。 /findfileb 命令只显示文件名， /findfile 显示文件名和绝对路径。
+
+/topfiles [limit=25] [dir...]
+/bigfiles [limit=25] [dir...]
+/largestfiles [limit=25] [dir...]
+统计并彩色输出最大的前 K 个文件（大小、文件名、时间差、修改日期、完整路径）。
+当不指定 dir 时，使用 Everything 在全盘范围统计；指定 dir 时递归统计该目录。
+若 Everything 返回为空且 Top Files 模块配置里的 Directory 为空，会自动回退到当前工作目录并写回该配置。
+参数示例：
+1. /topfiles
+2. /topfiles 50
+3. /topfiles limit=30 "D:\Games"
+
+/everything
+切换 Everything 模块。
+
+/everything status
+【PRO】查看 Everything 状态（进程、版本、请求参数等）。
+
+/everything start
+【PRO】启动 Everything.exe 并初始化接口。
+
+/everything exit
+【PRO】关闭 Everything 并清理接口。
+
+/everything search <keywords...>
+【PRO】通过 /findfile 搜索指定文件。
+
+/everything reset
+【PRO】重置 Everything 搜索状态。
+
+/everything rebuild
+【PRO】请求 Everything 重新建立索引数据库。
+
+/everything update
+【PRO】请求 Everything 更新文件夹索引。
+
+/everything savedb
+【PRO】保存 Everything 数据库。
+
+/everything savehistory
+【PRO】保存 Everything 运行历史。
+
+/everything clearhistory
+【PRO】清空 Everything 运行历史。
+
+/everything matchpath [on/off]
+【PRO】查看或设置匹配路径（Match Path）。
+
+/everything matchcase [on/off]
+【PRO】查看或设置大小写匹配（Match Case）。
+
+/everything wholeword [on/off]
+【PRO】查看或设置全词匹配（Whole Word）。
+
+/everything regex [on/off]
+【PRO】查看或设置正则匹配（Regex）。
+
+/everything max [number]
+【PRO】查看或设置最大返回数量。
+
+/everything offset [number]
+【PRO】查看或设置结果偏移。
+
+/everything sort [type]
+【PRO】查看或设置排序方式。示例：name-asc、name-desc、size-asc、size-desc。
+
+/everything request [default/all/flags...]
+【PRO】查看或设置请求字段。可选：name path full ext size created modified accessed attributes filelist runcount rundate recent hname hpath hfull
+
+/wiki <term>
+/wikipedia <term>
+【PRO】在 Wikipedia 上搜索有关词汇的信息。
+
+/word <word>
+/dict <word>
+/dictionary <word>
+【PRO】在字典API查询一个英语单词的释义并输出。包括音标，释义，例句等。
+
+/textures
+查看已加载的部分贴图。
+
+/texture <name...>
+导出指定的贴图到 output 文件夹下。
+
+
+/grep [options...] pattern [files...]
+查找文件里符合条件的字符串或正则表达式。
+目前支持的开关有：
+-i				忽略字母大小写
+-v				反向查找，只打印不匹配的行。
+-w				全字匹配。
+-A <count>		除了显示符合范本样式的那一列之外，并显示该行之后的 count 行内容。
+-B <count>		除了显示符合样式的那一行之外，并显示该行之前的 count 行内容。
+-c				计算符合样式的列数。
+-e <regex>		指定字符串做为查找文件内容的样式。
+-E				将样式为延伸的正则表达式来使用。
+-G				将样式视为普通的表示法来使用。
+-H				在显示符合样式的那一行之前，表示该行所属的文件名称。
+-l				列出文件内容符合指定的样式的文件名称。
+-L				列出文件内容不符合指定的样式的文件名称。
+-n				在显示符合样式的那一行之前，标示出该行的列数编号。
+-o				只显示匹配 pattern 部分。
+--help			打印帮助。
+
+/record
+显示缓存内容。
+
+/profile
+查看当前档案名称。
+
+/profile list
+枚举所有档案。
+
+/profile save
+保存当前档案。注意，默认档案不能修改，将会新建一个档案。
+
+/profile load <name...>
+加载指定档案。
+
+/profile checkonline <name...>
+检查指定在线档案是否存在。
+
+/profile upload [name...]
+上传当前的档案到在线文本数据库。如果不指定名称参数，则会使用随机名称。档案名称和内容都将会加密。
+注意：在线文本数据库属于他人免费搭建，我不能保证其寿命，请不要过度依赖在线档案功能。
+
+/profile download [name...]
+从在线文本数据库下载指定的在线档案到config文件夹。如果有重名文件将会添加后缀。
+
+/profile useonline [name...]
+从在线文本数据库下载指定的在线档案到config文件夹并加载。如果有重名文件将会添加后缀。
+
+/config <params...>
+配置项的相关操作命令。使用 /config ui 命令进入一个交互式界面。如果你要操作配置档案，请使用 /profile 命令。
+多选、颜色、字符串列表和长文本按实际内容显示；颜色值使用对应 RGB 着色，Sin 使用双色、Rainbow 使用逐字彩虹、Flow 模拟流动主题，黑色和透明色显示为深灰。copy、copyfull 等复制及导入操作仍使用 JSON。
+
+/config <keyName...>
+/config <keyName...> <rawValue...>
+Config 分组的简写：等价于
+/config get config <keyName...>
+/config set config <keyName...> <rawValue...>
+keyName 同样支持模糊匹配。
+
+/config list <moduleName>
+枚举一个模块的所有配置选项。也可以填 config/gui/hud/sound。按钮及 VisibleWhen、VisibleWhenBatch、Groups 界面元数据不会被列出，也不能通过 /config 修改或重置。
+
+/config copy <moduleName>
+将指定模块（或config/gui/hud/sound）中不同于默认值的配置差异 JSON 复制到剪贴板（无换行）。
+
+/config copyfull <moduleName>
+/config pastefull <moduleName>
+将指定模块（或config/gui/hud/sound）的完整配置 JSON 复制到剪贴板（无换行）。
+
+/config paste [json=clipboard]
+从 JSON 导入配置，自动识别所属模块并应用；不填参数则读取剪贴板。
+支持 /config copy 生成的差异 JSON，也兼容旧版 /config copy 生成的裸配置 JSON。
+
+/config diff <moduleName> [json=clipboard]
+将 JSON 中的配置与当前模块（或config/gui/hud/sound）的本机配置进行对比；不填 JSON 则读取剪贴板。
+
+/config get <moduleName> <keyName...>
+获取一个模块（或config/gui/hud/sound）的某一个选项。支持模糊匹配：
+若相似度 >75% 且唯一，或第一名比第二名高 40% 以上，会自动选中并提示。
+keyName 不区分大小写，可以去除空格。
+
+/config search <moduleName> <keyName...>
+模糊查找一个模块（或config/gui/hud/sound）的某一个或几个选项。keyName 不区分大小写，可以去除空格。只要某个选项的键包含该字符串即可。
+
+/config set <moduleName> <keyName> <rawValue...>
+设置一个模块（或config/gui/hud/sound）的某一个选项。支持 moduleName/keyName/value（ComboBox）模糊匹配，
+自动匹配时会给出提示。rawValue 是原始值，字符串必须用双引号
+且转义字符必须转义。数字不可以添加字面量后缀。
+如果该选项值类型为 ComboBox ，则填写选中的选项，不需要双引号。
+如果为 KeyBind，则填写键名，如果为组合快捷键，则用逗号或分号分隔。例如：Ctrl,Alt,5。如果取消绑定，则为 None, Null, Empty 或 Unbound 任意一个关键字。
+
+/config reset <moduleName> [keyName...]
+重置一个模块（或config/gui/hud/sound），或者这个模块的某一个值。支持 moduleName/keyName 模糊匹配，
+自动匹配时会给出提示。keyName 不区分大小写，可以去除空格。
+例如重置 Time Display 模块： /config reset timedisplay
+
+/config ui <moduleName>
+/config interactive <moduleName>
+/config pick <moduleName>
+进入交互式配置界面（彩色输出，_getch 操作）：
+↑/↓ 选择键，Home/End 跳到首尾，PageUp/PageDown 快速翻页，
+Enter/G 查看详情，S 设置当前键，R 重置当前键，Q/Esc 退出。
+Ctrl+R 重置整个模块配置（会二次确认）。
+类型显示与 /config list 一致（string/boolean/int/float/combo/keybind/...）。
+编辑行为：
+1) ComboBox：用 ↑/↓ 或 1~9 选择，Enter 确认，Q/Esc 取消。
+2) Boolean：1=true, 0=false, T=切换，Q/Esc 取消。
+3) 其他类型：输入原始值后回车；输入 cancel 或 /cancel 取消编辑。
+
+
+/gui
+/gui toggle
+打开或关闭 GUI。
+
+/gui on
+/gui off
+/gui open
+/gui close
+显式打开/关闭 GUI。
+
+/gui style
+查询现在的GUI风格。
+
+/gui style <style>
+设置现在的GUI风格（default/neverlose/dropdown/imgui）；default 为 Neverlose，免费版也可使用 Neverlose。
+
+/gui setpos <x> <y> [ui=current]
+设置 UI 位置，x/y 为像素整数。ui 可填 current/dropdown/neverlose/imgui，默认 current（当前风格）。Dropdown 设置摄像机坐标，不直接移动各列；Neverlose/ImGui 设置窗口左上角坐标，遵循对应 UI 的位置限制。Neverlose 会先退出最大化。
+
+/gui resetpos
+将当前 UI 居中。Dropdown 按当前各列及展开内容的范围居中摄像机，不重排各列；Neverlose/ImGui 将窗口置于显示区域正中央。Neverlose 会先退出最大化。
+
+/gui scale
+输出当前 GUI 缩放倍率和百分比。
+
+/gui scale <value>
+设置 GUI 缩放：1.2、120、120% 均表示 120%；reset 重置到 100%。不带百分号且数值小于 10 时按倍率解释，其余按百分比解释。有效范围为 10%~200%，与当前 GUI 渲染范围一致；超出范围或无效数值会报错。
+
+/gui setsize <w> <h>
+设置当前 UI 的宽度和高度，w/h 为正像素整数，仅对 Neverlose/ImGui 有效，并遵循对应 UI 的最小尺寸和显示区域限制。Neverlose 会先退出最大化；Dropdown 不支持此命令。
+
+/gui max
+仅对当前 Neverlose UI 有效，将其最大化并保留窗口化位置和尺寸。
+
+/gui windowed
+仅对当前 Neverlose UI 有效，恢复窗口化位置和尺寸；已经窗口化时不关闭菜单。
+
+以上命令及 /clickgui 别名支持 Tab 补全子命令、缩放预设、位置/尺寸示例和 ui 候选；style、bind 及配置键名也提供候选。界面位置、尺寸和缩放的修改在主线程应用。
+
+/gui list
+/gui ui
+/gui get <keyName...>
+/gui search <keyName...>
+/gui set <keyName...> <rawValue...>
+/gui reset <keyName...>
+/gui <keyName...>
+/gui <keyName...> <rawValue...>
+GUI 配置快捷命令，等价于 /config 对 gui 分组的操作，支持 keyName 模糊匹配。
+
+/gui bind
+查看当前两个 GUI 开关键（Menu Toggle Key 1 / 2）的按键绑定。
+
+/gui bind <keybind...>
+修改 Menu Toggle Key 1 的按键绑定。keybind 格式同 /bind 命令，例如：/gui bind ralt
+
+/binds
+查看所有模块的按键绑定（bind, bind (Enable), bind (Disable)）
+
+/bind <moduleName> <keyBind>
+/bindenable <moduleName> <keyBind>
+/binddisable <moduleName> <keyBind>
+绑定单个模块的按键。bind 表示开关按键， bind (Enable) 表示开按键， bind (Disable) 表示关按键。
+
+/keymapper add <src> <dst>
+/keymapping add <src> <dst>
+添加一条按键映射。src 和 dst 都支持组合键，使用英文逗号分隔，例如：/keymapper add lalt,w q
+
+/keymapper list
+彩色输出所有映射（ID、启用状态、源按键、目标按键）。
+
+/keymapper remove <id>
+/keymapper delete <id>
+删除指定 ID 的映射。
+
+/keymapper enable <id>
+/keymapper disable <id>
+启用或禁用指定 ID 的映射。
+
+/keymapper info
+输出 KeyMapper 相关信息，包括映射数量以及注册表中键盘映射相关项（Scancode Map）状态。
+
+/keymapper clear
+清空所有映射。
+
+
+/encrypt <method> [content...]
+/decrypt <method> [content...]
+/encryptcopy <method> [content...]
+/decryptcopy <method> [content...]
+用指定方法加密或解密一行文本。
+支持的方法，请输入字符串：
+	base64
+	md5
+	crc32
+	sha1
+	beast
+	beartalk
+	urlencode
+	abracadabra
+	latin
+	pipa
+	pipaplus
+	pipasimp: 简体
+	pipatrad: 繁体
+	pipasimpplus: 简体+
+	pipatradplus: 繁体+
+	pipasimpplus2: 简体+，带标点
+	pipatradplus2: 繁体+，带标点
+	deflate256: 使用 /deflate256 setalphabet 选择的 256 字符字母表
+其中 beartalk 解密支持噪声容错：可自动忽略夹杂的空白、标点和无关字符（只提取有效映射字符）。
+其中 beast 解密支持使用非标准字符集（使用自定义的四个字符都可以），会自动尝试解码。
+其中 latin 解密仅支持使用文件或剪贴板的命令【即/decrypt(copy) latin，后面不带任何参数，或者/decryptf(c) latin <files...>】，防止控制台吞不可见字符。
+若 content 不指定，则会先查看剪贴板里的文本，如果为空且为命令行线程，则直接要求输入。
+后两条带copy的会将结果复制到剪贴板。
+
+/deflate256 setalphabet <name>
+仅开发者模式可用，设置 deflate256 后续加解密使用的字母表。name 必须与下列名称精确匹配：pipasimp、pipatrad、porn、chemical、lisao、japanese、cjk-ext、wind、black、ghost。
+例如：/deflate256 setalphabet japanese，然后使用 /encrypt deflate256 <content...> 或 /decrypt deflate256 <content...>。后台缓存及指定字母表的独立转换不改变此选择；每次加解密使用开始时取得的稳定字母表快照，修改名称不影响已经开始的操作。
+
+/encryptf <method> <files...>
+/decryptf <method> <files...>
+/encryptfc <method> <files...>
+/decryptfc <method> <files...>
+用指定方法加密或解密指定文件。files 支持双引号与多个文件。
+/encryptf 与 /decryptf 直接替换原文件，/encryptfc 与 /decryptfc 会生成副本（file.txt -> file.encrypted.txt / file.decrypted.txt）。
+
+/encryptml <method>
+/decryptml <method>
+多行加密/解密。输入命令后进入多行输入模式，单独一行输入 `::END::` 结束并执行。支持的方法与 /encrypt 相同。
+latin 解密不支持使用/decryptml，请将要解密的内容复制后使用/decrypt latin命令。
+
+/encryptor [content...]
+/decryptor [content...]
+没有参数时，切换加密器模块状态。否则，对 content 文本进行加密或解密。方式为加密器模块配置中选择的方法。
+
+/abra [args...]
+/abracadabra [args...]
+/abracopy [args...]
+/abracadabracopy [args...]
+调用魔曰加密器进行指定的操作。由于魔曰原仓库开源协议的限制，Jackal客户端没有内置该功能，你需要单独下载一个开源的exe。路径需要在 Encryptor 加密器模块中设置。后两条带copy的命令会在成功后复制结果。args 填运行参数。填写/?查看帮助。提示：/abra -e/-d [-k <key>] -i <text...>
+
+/arch [hprocess]
+/bits [hprocess]
+/isx86 [hprocess]
+/isx64 [hprocess]
+若没有参数，则查看系统架构。
+若有参数，则查看指定进程架构。
+
+
+/inject <hprocess> <dllpath...>
+/ntinject <hprocess> <dllpath...>
+/apcinject <hprocess> <dllpath...>
+/inject32 <hprocess> <dllpath...>
+/ntinject32 <hprocess> <dllpath...>
+/apcinject32 <hprocess> <dllpath...>
+/inject64 <hprocess> <dllpath...>
+/ntinject64 <hprocess> <dllpath...>
+/apcinject64 <hprocess> <dllpath...>
+向指定进程注入DLL。三种形式分别对应：CreateRemoteThread, NtCreateThreadEx, QueueUserAPC 注入方法。
+如果后面写 32 或 64，会检查目标架构是否匹配，不匹配时拒绝执行。x86 客户端支持 x86/x64 目标，x64 客户端仅支持 x64 目标。
+支持 Unicode 路径和命令；成功仅表示命令进程已创建，不代表命令执行完毕。单个目标等待上限为 10 秒（经 loader 中转时额外等待其退出），超时不代表没有执行，请勿盲目重试。
+
+/uninject <hprocess> <dllname>
+/ntuninject <hprocess> <dllname>
+/apcuninject <hprocess> <dllname>
+/uninject32 <hprocess> <dllname>
+/ntuninject32 <hprocess> <dllname>
+/apcuninject32 <hprocess> <dllname>
+/uninject64 <hprocess> <dllname>
+/ntuninject64 <hprocess> <dllname>
+/apcuninject64 <hprocess> <dllname>
+向指定进程卸载DLL。三种形式分别对应：CreateRemoteThread, NtCreateThreadEx, QueueUserAPC 卸载方法。
+如果后面写 32 或 64，将不自动判断进程架构，而是根据指定架构进行操作。
+
+/rinject <hprocess> <dllpath...>
+/rinject2 <hprocess> <dllpath...>
+简单的DLL反射式注入。后面写2时，将调用外部 loader.exe 进行注入。
+
+/remoterun
+切换 RemoteRun 模块。
+
+/remoterun <hprocess> <command...>
+/remoterun32 <hprocess> <command...>
+/remoterun64 <hprocess> <command...>
+注入指定进程使之运行指定的命令。
+如果后面写 32 或 64，将不自动判断进程架构，而是根据指定架构进行操作。
+
+
+/injectex <prefab> <hprocess> [parameters...]
+不借助DLL的其他注入操作。
+参数 prefab 可以为以下之一：
+	exit: 退出。
+		/injectex exit <hprocess>
+	terminate: 终止另外一个进程。
+		/injectex terminate <hprocess> <target_hprocess>
+	msgbox: 弹窗。
+		/injectex msgbox <hprocess> <text> [title="Inject"] [style=64]
+
+
+/locate [path...]
+/showie [path...]
+在资源管理器中定位一个文件路径。两者的区别是，/locate 是打开并选中，/showie 是打开所在目录。
+
+/showir <params...>
+/regedit [params...]
+在注册表编辑器中定位一个值或项的路径。参数params必须是一个JSON：
+{"root":"根","path":"路径","value":"值名称，可选","uacbypass":是否允许绕过UAC}
+例如：/regedit {"root":"HKEY_LOCAL_MACHINE","path":"SOFTWARE\\Policies\\Microsoft\\TPM","value":"OSManagedAuthLevel","uacbypass":true}
+
+
+/getsize <path...>
+获取文件或文件夹的大小。
+
+
+/exe <command...>
+/exec <command...>
+/runasync <command...>
+异步执行命令。
+
+
+/run <command...>
+/execsync <command...>
+同步执行命令。不推荐使用。
+
+/runspeak <command...>
+同步执行命令并讲述其输出。
+
+/iarun <params...>
+交互式命令运行。params 为相关参数。
+
+/iarun start <command...>
+启动交互式命令运行。你可以用指令操纵对它的行为。
+
+/iarun restart <command...>
+重新启动交互式命令运行。如果正在运行，会先关闭。
+
+/iarun info
+输出当前交互式命令运行的状态信息。
+
+/iarun input/in <content...>
+向交互式进程的 STDIN 发送内容。
+
+/iarun output/out <content...>
+/iarun outputpatient <content...>
+从交互式进程的 STDOUT 读取内容并输出到控制台。output/out 会有一个5秒的超时时间，而使用 outputpatient 会永远等待，所以不推荐。
+
+/iarun stop
+关闭当前交互式命令。非强制。
+
+/iarun kill
+强制关闭当前交互式命令的进程。
+
+
+
+/legitexec <command...>
+模拟用户异步执行命令。旨在绕过某些杀软拦截。
+
+/parentspoofexec <command...>
+父进程欺骗异步执行命令。父进程会在一些合适的进程里挑选。
+
+/sudo <command...>
+/sudobypass <command...>
+/sudobypassex <method> <command...>
+确保以管理员身份同步执行命令。如果使用 /sudobypass，则会调用用户账户控制绕过手段。 /sudobypassex 允许你指定绕过方法。
+
+
+/runps <path...>
+/runpsfile <path...>
+/execps <path...>
+/execpsfile <path...>
+绕过执行策略运行一个后缀名为 .ps1 的 PowerShell 脚本。前者同步，后者异步。
+
+/runpsbase64 <base64>
+/execpsbase64 <base64>
+执行 Base64 加密过的 PowerShell 命令。前者同步，后者异步。
+
+/exebegin
+输入该命令后，用户将进入命令拼接模式，以后输入的内容将会持续拼接到缓冲区。
+
+
+/execommit
+/exedone
+结束命令拼接模式并异步执行拼接好的命令。
+
+
+
+/execlear
+/exereset
+清空拼接的命令并退出命令拼接模式。
+
+
+
+/exeaddspace
+在拼接的命令末尾添加一个空格。
+
+
+
+/speak [content...=clipboard]
+使用讲述人说话。
+
+/speakqueue
+查看讲述人缓冲队列。
+
+/speakqueue clear
+清空讲述人缓冲队列。
+
+/speakvoice
+/speakvoice list
+查看所有讲述人音色。
+
+/shutdown [args...]
+关机。如果不写参数则为立即关机。如果写参数，则参数和 cmd 命令相同。
+
+/log <params...>
+日志相关命令。
+
+/log list
+列出所有客户端日志文件（包括 CLIENT.LOG、crashlog 和历史日志），显示文件名、大小和时间差。
+
+/log clear
+清除所有旧日志文件（不包括 CLIENT.LOG），包括 crashlog 目录下的日志文件。
+
+
+/logoff
+/logout
+立即注销 Windows。
+
+
+/reboot
+立即重启 Windows。
+
+/chat [content...=clipboard]
+/chatstream [content...=clipboard]
+/chat0 [content=...=clipboard]
+/chatstream0 [content...=clipboard]
+与 AI 对话。你需要在 AI Settings 模块中配置好 APIKEY 等参数。
+/chatstream 命令强制以流式输出。
+其中 /chat0 和 /chatstream0 为单次对话，没有上下文，无法持续对话。
+其余默认会话为default，支持上下文，但是有上限。你可以使用/chathistory switch命令切换会话。
+	
+
+/chathistory
+/chathistory get [session=cur_chat_session]
+输出会话聊天记录。默认为当前选中的会话。
+
+/chathistory list
+/chathistory enum
+枚举所有聊天会话及其大小。
+
+/chathistory switch [session=default]
+切换聊天会话。不同的会话会记录不同的聊天记录。
+
+/chathistory pop [session=cur_chat_session]
+删除指定聊天会话的最后一问答。这样AI就不知道你上一句发的是什么了，但是仍能知道之前的上下文。
+
+/chathistory clear [session=cur_chat_session]
+清除指定聊天会话记录（上下文）。
+
+/forget
+等价于 /chathistory clear livestream
+
+/aitool <tool> [args...]
+/ait <tool> [args...]
+使用一个人工智能工具。tool为工具名，args为工具的参数。
+
+/aitool translate <content...=clipboard>
+使用人工智能翻译。
+
+/aisettings
+/ai
+查看 AI 配置。
+
+/aisettings model/models
+查看当前选中的 AI 模型名称。
+
+/aisettings model <name>
+设置当前选中的 AI 模型名称。
+
+/aisettings local
+设置当前 AI 类型为本地大模型。
+
+/aisettings localmodels
+查看本地 Ollama 模型列表。
+
+/aisettings custom
+设置当前 AI 类型为自定义在线大模型API。
+
+/agent list/tasks
+枚举所有可用的人工智能代理任务预设。每一个任务严格规定可调用的工具范围，范围外的工具不会执行。
+
+/agent task <task>
+查询一个任务可以用的工具列表。
+
+/agent set <preparation> <value>
+有一些工具需要准备。你可以用这条命令设置某项准备的值；准备项缺失时对应工具不会执行。
+
+/agent tools
+枚举所有工具。
+
+/agent tool <tool>
+查询一个工具的使用方法。
+
+/agent usetool <tool> <params_json>
+调用一个工具。参数必须用JSON表示。有副作用的工具会先经过统一授权，文件写入会显示内容差异；授权可仅生效一次，或在本次任务中允许同类能力。
+
+/agent <task> <description...>
+人工智能代理，完成特定任务。注意人工智能可以在统一授权后调用命令和其他有副作用的工具操作你的计算机，高风险操作不会因确认超时而自动放行。task 为严格的工具范围，description 为任务具体需求。如果你想允许所有已准备好的工具，可以使用名为 general 的任务。
+
+	
+/window [hwnd]
+/wnd [hwnd]
+/hwnd [hwnd]
+获取一个窗口句柄存储到代词 it 中。首参可以 jc_hwnd 表示客户端主窗口， jc_hwnd_console 表示客户端控制台窗口。
+如果没有参数，则获取控制台窗口句柄（等效于 /window jc_hwnd_console）。
+
+/windows
+枚举所有顶级窗口并输出相关信息。
+
+/findwindow <hwnd/title/class/procname/pid>
+/findwnd <hwnd/title/class/procname/pid>
+按窗口句柄值、窗口标题关键字、窗口类名关键字、进程名关键字或 PID 查找窗口，输出彩色表格。
+句柄支持十进制和十六进制；十六进制前缀 0x 可加可不加。PID 仅支持精确匹配，不支持模糊匹配。
+
+/widgetesp view [hwnd=null]
+[PRO] 以树形结构输出指定窗口的 UI 元素。hwnd 不填或填 null 时审查整个屏幕；支持 it、jc_hwnd、jc_hwnd_console、十进制和十六进制句柄。
+
+/widgetesp details [hwnd=null]
+[PRO] 同 view，但每个元素会在同一行输出坐标、尺寸、句柄和 UIA 信息，并使用 RGB 彩色输出。
+
+/widgetesp search [hwnd=null] <keyword...>
+[PRO] 在指定窗口或整个屏幕中搜索包含关键词的 UI 元素。hwnd 不填或填 null 表示审查整个屏幕；关键词不区分大小写，命中片段会用粉色标记。
+
+/widgetesp export <hwnd=null> [path=output/WidgetESPResult.txt]
+[PRO] 导出详细 UI 元素报告。hwnd 不填或填 null 时审查整个屏幕。path 不以 .txt 结尾时视为目录，并在其中创建 WidgetESPResult.txt。
+
+/widgetesp exportcsv <hwnd=null> [path=output/WidgetESPResult.csv]
+[PRO] 导出 CSV 格式 UI 元素报告。hwnd 不填或填 null 时审查整个屏幕。path 不以 .csv 结尾时视为目录，并在其中创建 WidgetESPResult.csv。
+
+/widgetesp ask1 [hwnd=null] <prompt...>
+[PRO] 以 /widgetesp view 的元素树作为上下文，拼接 prompt 向 AI 提问并输出一次性回答。若省略 hwnd，则直接使用上一次 WidgetESP 缓存结果，不受 10 秒限制。
+
+/widgetesp ask [hwnd=null] <prompt...>
+[PRO] 同 ask1，但会切换到 widgetesp 聊天会话并保存上下文，之后可用 /chat 或 /chatstream 继续交流。当前 AI 类型不支持持续上下文时会报错。
+
+[PRO] /widgetesp view、details、ask、ask1 对同一目标在 10 秒内重复执行时会复用上一次元素查询结果并提示。
+
+/findlock [path=clipboard...]
+查询指定绝对路径被哪些进程占用。path 支持含空格和双引号；不填时优先从剪贴板读取字符串路径。
+如果目标是目录，则会递归检查目录内文件（最多 4096 个）。会彩色输出进程名、PID、进程路径，并在可获取时额外输出进程命令行。
+
+/selectwindow <hwnd/title/class/procname/pid>
+/selectwnd <hwnd/title/class/procname/pid>
+先按 /findwindow 的规则查找，再输入编号选择一条结果，将该窗口句柄存入 it（hwnd 窗口句柄类型）。
+
+/privatewindows
+/privatewindow list
+输出所有记录中的隐私窗口。
+
+/privatewindow sync
+将隐私窗口记录列表与系统真实情况进行同步。
+
+/privatewindow clear
+取消所有记录中的隐私窗口。
+
+/privatewindow reset <hwnd>
+取消指定的隐私窗口。必须在记录中。
+
+/privatewindow set <hwnd> [affinity=none]
+设置置顶窗口的隐私状态。affinity 必须是 none, black, invisible 三者之一。如果目标窗口不属于客户端，则会注入。
+
+/privatewindow check <hwnd>
+检查指定窗口的隐私状态、是否在记录列表中、是否会被 PrivateWindow 跳过（并显示原因）。
+
+/privatewindow why <hwnd>
+/privatewindow reason <hwnd>
+只检查指定窗口是否会被 PrivateWindow 跳过，并显示命中原因。
+
+/privatewindow diagnose <hwnd>
+/privatewindow diag <hwnd>
+诊断指定窗口的关键信息（root/visible/cloaked/style/exstyle/尺寸等），并给出是否会被 PrivateWindow 跳过及原因。
+
+/privatewindow layer list
+枚举覆盖层模式的所有隐私窗口。
+
+/privatewindow layer check <hwnd>
+检查指定窗口是否存在覆盖层窗口。
+
+/privatewindow layer enable/disable <hwnd>
+启用/禁用窗口的覆盖层隐私模式。
+
+/bands
+了解所有Z序段的信息。
+
+/getband [hwnd]
+获取窗口的Z序段。hwnd不填，则为客户端主窗口，如果主窗口不存在则为控制台窗口
+
+/setband [hwnd] [zorderband]
+【PRO】动态设置窗口的Z序段。hwnd不填，则为客户端主窗口，如果主窗口不存在则为控制台窗口，zorderband不填则为ZBID_UIACCESS（值为2）。需要 WindowTopMost 扩展，未安装或未启用时返回错误。
+
+/hproc
+/proc
+/hproc [hprocess/pid/name]
+/proc [hprocess/pid/name]
+获取一个进程句柄存储到代词 it 中。如果没有参数，则获取客户端进程句柄。
+
+/exist <hprocess/pid/name>
+/exists <hprocess/pid/name>
+/existproc <hprocess/pid/name>
+/existsproc <hprocess/pid/name>
+检查是否存在特定进程。仅做检查。
+
+
+/procs [preciseProcName...]
+/findproc <procNameKeywords...>
+寻找符合进程名称或命令行关键字的进程。前者精确查找，后者模糊查找，且会优先显示进程名命中的结果。
+
+/selectproc [procNameKeywords...]
+选择符合进程名称或命令行关键字的进程。模糊查找，且会优先显示进程名命中的结果。将会提示输入一个编号，然后将选中指定的进程以句柄形式存入 it 中。如果不填参数，则从所有进程中选择。
+
+
+/scanstr <hprocess> [regex...]
+/scanstrings <hprocess> [regex...]
+扫描进程中的字符串。如果regex不为空，则只显示包含指定正则表达式的字符串。
+
+
+/kill <hprocess/pid/name>
+杀进程。如果指定进程名，必须写完整；而且将会击杀所有相同进程名的进程。
+使用链式方法。如果写成下面的命令，则会指定单模式击杀。
+
+/rawkill		
+原始方法杀进程
+
+/threadskill	
+击杀各个线程杀进程
+
+/winstakill		
+Winsta 方法杀进程
+
+/wmikill		
+WMI 方法杀进程
+
+/jobkill		
+Job 方法杀进程
+
+/dbgkill		
+/debuggerkill	
+Debugger 方法杀进程
+
+/freeze <hprocess/pid/name>
+/unfreeze <hprocess/pid/name>
+冻结/解冻 进程所有线程。如果指定进程名，必须写完整；而且将会 冻结/解冻 所有相同进程名的进程。
+
+/untrust <hprocess/pid/name>
+设置进程令牌为不信任。有可能需要管理员权限。
+
+/ppl <params...>
+PPL 相关命令。输入 /help ppl 查看帮助。
+
+/ppl get <hprocess/pid/procname>
+查看指定进程的 PPL (Protected Process Light) 保护等级。无需管理员权限。
+
+/ppl list
+使用用户态查询列出可读取的 PPL 保护进程，显示进程名、PID 和保护等级。
+
+/ppl set <hprocess/pid/procname> <level>
+使用 KSwordARK 驱动设置或清除目标的 PPL/PP 保护。level 支持 0-6，或 none/am/lsa/win/tcb/wc/sys。需要管理员权限和 KSwordARK Driver 扩展。
+
+/aim
+打开窗口锁定器，按下 Esc 取消，按下 Ctrl 锁定前端窗口，按下 Alt 锁定鼠标指向的窗口。
+倒计时 30 秒，超时后自动取消。
+
+/foreground
+/fore
+五秒后自动锁定前端窗口并赋值给 it.
+
+/pointat
+/here
+/there
+五秒后自动锁定鼠标指向的窗口并赋值给 it.
+
+/foregroundproc
+/foreproc
+五秒后自动锁定前端窗口所属的进程并赋值给 it.
+
+/pointatproc
+/hereproc
+/thereproc
+五秒后自动锁定鼠标指向的窗口所属的进程并赋值给 it.
+
+/focus [hwnd]
+/focus2 [hwnd]
+聚焦窗口。后者不会使用 SW_RESTORE 还原窗口。如果不填参数，则为客户端主窗口。
+
+/close [hwnd]
+向窗口发送关闭消息。超时时间为1秒。若不填参数则启用 Hidden 模块。
+
+/destroy <hwnd>
+向窗口发送销毁消息。超时时间为1秒。	
+
+/max [hwnd]
+最大化窗口。
+
+/min [hwnd]
+最小化窗口。
+
+/show [hwnd]
+显示窗口。
+
+/shownormal [hwnd]
+正常显示窗口。
+
+/hide [hwnd]
+隐藏窗口。
+
+/invisible [hwnd]
+将窗口不透明度改为1（完全不透明是255）
+
+/screenshot [hwnd]
+只给指定窗口截图。如果不指定参数，则切换 Screenshot 模块。 
+
+/ocr file <path...>
+对指定路径的图片进行文字识别。
+
+/ocr window <hwnd>
+对指定的窗口内容进行文字识别。
+
+/ocr windowex <hwnd>
+对指定的窗口内容进行文字识别。将会输出更详细的信息，包括坐标等。
+
+/qq <params...>
+QQ 相关功能命令。输入 /qq help 查看帮助。
+
+/qq help
+显示 QQ 子命令帮助（等价于 /help qq）。
+
+/qq inspect [min_port] [max_port]
+扫描本地 QQ 登录会话（端口默认取 QQ Inspect 配置的 Scan Port Min/Max），输出可用账号基础信息。
+
+/qq login [uin] [refresh]
+QQ 快捷登录。优先尝试读取 Records 中已加密会话，失败后自动回退到本地重新获取并刷新保存。
+可选参数：
+uin：指定登录哪个 QQ 号；不填则使用上次 active_uin。
+refresh：强制跳过快捷会话，直接重新获取。
+
+/qq status
+查看当前 active_uin 的 QQ 会话缓存状态（账号、会话缓存状态等）。
+
+/qq logout [all]
+删除 QQ 会话缓存。默认删除当前 active_uin；传 all 删除全部。
+
+/qq friends [page=1] [pageSize=30]
+分页输出好友列表（使用 qzone 会话，失败自动重登重试一次）。
+输出中会附带上一页与下一页命令提示。
+
+/qq groups [page=1] [pageSize=30]
+分页输出群列表（create/manage/join）。
+输出中会附带上一页与下一页命令提示。
+
+/qq members <group_id/group_name> [page=1] [pageSize=30]
+分页输出指定群成员列表。
+group_name 支持模糊匹配，匹配规则：
+1) 字符串相似度 >= 90% 时命中；
+2) 或者第一名与第二名相似度差值 > 50% 时命中第一名；
+3) 使用模糊匹配时会输出匹配过程信息。
+
+/qqbot update
+更新一次机器人。
+
+/qqbot stat
+查看统计数据。
+
+/qqbot raw
+查看OCR原始结果。
+
+/qqbot aim [hwnd]
+锁定指定的聊天窗口为目标窗口。
+
+/clientreg <params...>
+客户端注册表项命令。params填写参数。
+
+/clientreg list
+枚举所有客户端注册表项的键值。
+
+/clientreg init
+初始化客户端注册表项键值，具体为：
+ExecutablePath: 客户端程序绝对路径。
+Version: 版本号（例如v0.7c，程序里以宏 CURRENT_VERSION 定义）
+
+/clientreg set <key> <value>
+设置客户端注册表键值。注意，如果value是纯数字，将会作为 REG_DWORD 存储，否则为 REG_SZ
+
+/clientreg get <key>
+获取客户端注册表键值。只能是 REG_DWORD 或 REG_SZ
+
+/clientreg delete <key>
+删除指定的客户端注册表键值。
+
+/clientreg clear
+清空客户端注册表键值并去除JackalClient这一项。
+
+/setmousepos <x> <y>
+/mousetp <x> <y>
+立即设置鼠标坐标。
+
+/getmousepos
+输出一次鼠标坐标。
+
+/wheel <down/up>
+向下或向上滚轮一次。
+
+/key <down/press> <keycode/keyname...>
+/key <up/release> <keycode/keyname...>
+/key <once> <keycode/keyname...>f
+/key <async> <keycode/keyname...>
+模拟按键操作。上述四种分别对应按下、松开、同步按下松开、异步按下松开。后两种内部间隔 100 毫秒。
+
+/key repeat <count> <keycode/keyname...>
+重复按下并松开count次指定的按键。
+
+/key hold <duration_ms> <keycode/keyname...>
+按住指定的按键duration_ms毫秒后松开。
+
+/key clearinput
+清空当前输入框（持续按住 Backspace 直到 caret 位置不再变化，最多 30 秒）。
+
+/keys <Keys...>
+/keys <preset>
+模拟多个按键操作。注意，多个按键需要用空格分隔而不是逗号或分号。例如：/keys lctrl lalt L
+如果选择使用 preset，代表使用一种预设，例如 /keys copy 等价于 /keys lctrl C
+预设包括：copy、paste、cut、undo、redo、selectall、save、find、new、open、close、print、refresh、screenshot、taskmanager、lock、run、desktop、switchwindow。
+
+/keys presets
+/keys list
+枚举所有可用预设。
+
+/input [string...=clipboard]
+模拟输入字符串。
+
+/esc
+按一次 Esc。
+
+/enter
+按一次回车。
+
+/up
+按一次上箭头。
+
+/down
+按一次下箭头。
+
+/left
+按一次左箭头。
+
+/right
+按一次右箭头。
+
+/lwin
+/rwin
+按下 Windows 徽标键。
+
+/lalt
+/ralt
+按下 Alt 键。
+
+/lctrl
+/rctrl
+按下 Ctrl 键。
+
+/click [interval_ms=50]
+/lclick [interval_ms=50]
+/leftclick [interval_ms=50]
+模拟左键鼠标点击。interval_ms为按下松开之间的间隙时间（毫秒）。
+
+/rclick [interval_ms=50]
+/rightclick [interval_ms=50]
+模拟右键鼠标点击。interval_ms为按下松开之间的间隙时间（毫秒）。
+
+/mclick [interval_ms=50]
+/midclick [interval_ms=50]
+/middleclick [interval_ms=50]
+模拟中键鼠标点击。interval_ms为按下松开之间的间隙时间（毫秒）。
+
+/kbstatus
+列出正在被按下的按键。包括鼠标。
+
+/clearkb
+释放所有正在被按下的按键。包括鼠标。
+
+/cleartogglekeys
+清空正在被按下的切换键。
+
+
+/clipboard <args...>
+剪贴板相关命令。
+
+/clipboard show
+读取并显示剪贴板。
+
+/clipboard get
+获取并存储剪贴板内容到变量 it。
+
+/clipboard store text <text...>
+/clipboard store file <path...>
+/clipboard store movefile <path...>
+写入剪贴板。
+
+/clipboard clear
+清空剪贴板。
+
+
+/getaccess <dirpath...>
+/getdiraccess <dirpath...>
+* 需要管理员权限。
+授予目录所有权限。此操作可能会有风险。
+
+
+/hud
+切换HUD显示状态。
+
+/hud on
+/hud off
+/hud toggle
+显式打开/关闭 HUD。
+
+/hud list
+/hud ui
+/hud get <keyName...>
+/hud search <keyName...>
+/hud set <keyName...> <rawValue...>
+/hud reset <keyName...>
+/hud <keyName...>
+/hud <keyName...> <rawValue...>
+HUD 配置快捷命令，等价于 /config 对 hud 分组的操作，支持 keyName 模糊匹配。
+
+/sound
+/sound list
+/sound ui
+/sound get <keyName...>
+/sound search <keyName...>
+/sound set <keyName...> <rawValue...>
+/sound reset <keyName...>
+/sound <keyName...>
+/sound <keyName...> <rawValue...>
+Sound 配置快捷命令，等价于 /config 对 sound 分组的操作，支持 keyName 模糊匹配。
+示例:
+ /sound "Option Sound Enabled"
+ /sound "Option Sound Enabled" false
+ /sound set "Sound (Enable)" button_down.wav
+ /sound search button
+
+/killeffects preview <sound/indicator>
+按 KillEffects 当前配置预览一杀音效或指示器，sound 只播放音效，indicator 只显示指示器。无需开启 KillEffects、MinecraftUtils 或进入游戏，不修改击杀统计，也不触发通知或自定义命令；缺失的云端资源最多等待 30 秒。
+
+/autoinput
+  /autoinput : Toggle the Auto Input professional module.
+
+/autoinput list
+  以键值二维表输出 Auto Input 当前所有元素的信息。
+
+/autoinput clear
+  清空 Auto Input 所有元素并发送通知。
+/galoptions custom <data_json>
+显示 GALOptions 自定义弹窗。data_json 为 JSON 对象：user、comment、source 为字符串，replies 为非空字符串组成的数组；like、delete 为可选布尔值，默认 false，控制是否显示点赞、删除选项。至少提供一个回复或操作项。
+仅展示并选择选项，不调用 AI，也不发送回复、点赞或删除评论。保留倒计时，时长使用 GALOptions 的 Bili Reply Time (s)，多弹窗遵循 Multi Dialog Policy；不绘制视频封面背景。无需启用 GALOptions 或 Dialog Enabled，HUD 总开关仍需开启。
+示例：/galoptions custom {"user":"用户名", "comment":"评论内容", "source":"来源", "replies":["第一条回复", "第二条", "第三条"], "like":true, "delete":true}
+
+/customhud
+切换自定义HUD显示状态。
+
+/customhud add <json...>
+/customhud add text [text...]
+/customhud add image <path...>
+添加自定义HUD元素。
+image 路径支持空格；如果路径首尾有双引号会自动删除。
+JSON 格式支持的键值有：
+!表示必填项，其中 Color 和 ColorPrefab 两者选一个
+!string	Type: 类型，可以是 text 或 image
+!int		X
+!int		Y
+!string	Text: 文本内容。
+!string	Path: 图片路径。Type 为 image 时使用，支持绝对路径或 assets 目录相对路径。
+string	Format: 可自定义格式。默认为 %s
+!string	Color: 具体某种颜色。
+!string	ColorPrefab: 颜色预设，支持动态
+int		Size: 字号。
+float	Scale: 图片缩放。Type 为 image 时使用，默认为 1.0。
+bool	Shadow: 是否绘制阴影。 默认开启。
+bool	Stroke: 是否描边。默认关闭。
+float 	Opacity: 不透明度，默认为 1.0。Type 为 image 时可用。
+float 	OpacityMin: 不透明度最小值
+float 	OpacityMax：不透明度最大值
+int		OpacityDuration: 不透明度正弦变化的周期时间 (毫秒)
+bool	WaveColor: 是否波动颜色。 
+int		UpdateCooldown: 文本更新周期时间 (毫秒)；默认 2000ms
+string	TextCache: 文本目前的内容。
+int		LastUpdate: 文本上一次更新的时间。
+	
+
+/customhud list
+枚举所有自定义HUD元素；内置水印预设会显示字号、缩放、颜色、版本或跟随 Arraylist 状态。
+
+/customhud move <id> <x> <y>
+移动指定的自定义HUD元素。
+
+/customhud scale <id> <value>
+调整指定自定义HUD元素的 Scale。
+
+/customhud opacity <id> <value>
+调整指定自定义HUD元素的不透明度，范围 0 到 1。
+
+/customhud path <id> <path...>
+修改指定图片元素的路径；路径支持空格，首尾双引号会自动删除。
+
+/customhud mover
+交互式移动界面，支持长按方向键持续移动。
+
+/customhud refresh
+刷新缓存。
+
+/customhud all
+以彩色缩进格式输出所有元素的 JSON，与 /formatjson 的显示效果一致。
+
+/customhud set <id> <json...>
+设置某项自定义HUD元素。
+
+/customhud modify <id> <key> <value...>
+设置某项自定义HUD元素的一对键值。key 支持自动补全；已有字段会校验值类型，数值字段输入非数值时保留原值并报错。
+
+/customhud setcondition <id> [condition=null] [args...]
+设置指定自定义HUD元素的显示条件。condition 支持 module_enabled、module_disabled、null 或 none；模块条件的 args 可填写模块名称或 ID，省略 condition 或使用 null/none 会清除条件并始终显示。
+
+/customhud remove <id>
+移除指定自定义HUD元素。
+
+/customhud bind <id> <keybind...>
+为指定自定义HUD元素设置独立快捷键，按键格式与 /bind 相同。Preset 元素会整体切换。
+
+/customhud unbind <id>
+清除指定自定义HUD元素的独立快捷键。
+
+/customhud clear
+清空自定义HUD元素。
+
+/customhud market list
+列出 Gitee CustomHUD 图片市场中的可用贴图，并标记已下载到本地缓存的项目。
+
+/customhud market download <name>
+下载指定 CustomHUD 市场图片到 output/Cache/CustomHUDMarket。
+
+/customhud market clear
+清空 CustomHUD 图片市场本地缓存。
+
+/customhud market remove <name>
+删除指定 CustomHUD 图片市场本地缓存文件。
+
+
+/webpage <url...>
+/webpageraw <url...>
+/bilipage <url...>
+/bilipageraw <url...>
+获取网页完整内容。/webpage /bilipage命令将解析格式以彩色输出，/webpageraw /bilipageraw 不会。/bilipage /bilipageraw 会携带对应的 Referer
+
+/lanzou <params...>
+蓝奏云相关命令。
+
+/lanzou getdesc <url> [pwd]
+获取蓝奏云文件夹的描述。可选参数pwd为密码
+
+/lanzou dir <url> [pwd]
+/lanzou ls <url> [pwd]
+列出蓝奏云分享文件夹中的文件和子文件夹，彩色显示类型、名称、大小、密码标记和分享地址。可选参数pwd为密码，也会从url中的pwd/password/p参数自动读取。
+
+/lanzou parseurl <url...> [pwd]
+使用内置蓝奏云解析算法解析分享链接直链，彩色输出状态、文件名、大小和最终下载地址。可选参数pwd为密码，也可从url中的pwd/password/p参数自动读取。
+
+/webjson <url...>
+获取网页JSON（必须返回JSON格式）然后用彩色格式化输出。
+
+/formatjson [content...=clipboard]
+格式化彩色输出 JSON。如果无法解析，将会报错。
+
+/formathtml [content...=clipboard]
+/formatwebpage [content...=clipboard]
+格式化彩色输出网页。将会自动解析各成分。BUG 比较多，容易解析错误。
+
+/formatc [content...=clipboard]
+/formatcpp [content...=clipboard]
+/formatpython [content...=clipboard]
+/formatpy [content...=clipboard]
+格式化彩色输出各种编程语言。将会自动解析各成分。
+
+/formatcomment [content...=clipboard]
+格式化彩色输出评论。会对@、[表情]和#话题进行解析。
+
+/formatmarkdown [content...=clipboard]
+/formatmd [content...=clipboard]
+格式化彩色输出 Markdown 格式。/formatmd 输出时将会移除相关元素标记。
+
+/aphorism
+获取一句随机名言。
+
+/mclog <params...>
+Minecraft 日志解析器相关命令。
+
+/mclog list
+枚举当前 Minecraft 实例，显示用户名、当前场景、游玩时间、世界状态、服务器地址及连接状态、日志路径、缓存行数和最近日志。Session HUD 启用且处于 Minecraft 模式时，按相关显示开关依次输出击杀数、连胜数、胜利数和失败数；击杀数由 MinecraftUtils 独立识别本人击杀，不要求 AutoL 开启或指定 Detect Kills 模式。
+
+/mclog setname <name>
+手动设置最近一个 Minecraft 实例的用户名。优先选择最近活动的实例，其次为最近检测到的实例；没有实例时返回错误。设置后同步更新玩家统计归属和头像所用的玩家名。
+
+/mclog clear
+清空 Minecraft 实例记录。
+
+/mclog test [commandline...=clipboard]
+用于测试日志解析器对于给定的 commandline 命令行，能否正常提取需要的信息。会输出相关结果。如果commandline 参数不填，则从剪贴板中取文本。
+失败时输出 detectionError：BundledJava.InvalidRuntimePath 表示未找到有效的内置 Java 路径，BundledJava.LogOpenFailed 表示无法打开日志并附路径及 errno，BundledJava.NoMinecraftLogEntries 表示未找到 Minecraft 日志特征，GameDir.Unresolved 表示无法确定游戏目录。日志轮转后仅有 Minecraft 专用聊天记录时也可识别实例；缺失的版本和用户名显示为未识别，不导致测试失败。
+
+/mclog simulate <logline...>
+模拟输入一条 Minecraft 原始日志行，并触发 Minecraft Utils 日志解析事件。logline 可以包含空格，也可以包含完整日志前缀。
+
+/autol killtop [ps=20] [pn=1]
+彩色显示被本人击杀的玩家排行榜，按次数从高到低排列，同次数按玩家名排序。ps 为每页数量（1~1000），pn 为页码（从 1 开始）。查询 output/Cache/autol_kill_counts.json 中的累计数据，不要求当前开启 AutoL。
+
+/autol query <name>
+彩色查询指定玩家被本人击杀的累计次数，玩家名不区分大小写；无记录时显示 0。
+
+/autol clear <name>
+清除指定玩家被本人击杀的累计数据，玩家名不区分大小写，并同步扣除其在 Total、Player、Minecraft 三种总击杀范围中的次数；不影响 Session HUD 的战绩统计。
+
+/autol clearall
+直接清除所有玩家的击杀累计数据及 Total、Player、Minecraft 三种范围的总击杀计数，无需确认，并同步保存空数据；不影响 Session HUD 的战绩统计。
+
+/bilidaily status
+显示 BiliDaily 每个操作的缓存日期、冷却倒计时、最后结果和最后更新时间。
+
+/bilidaily reset <exp|redeem|signin|all>
+重置 BiliDaily 指定操作的当天缓存，并立即异步触发可执行操作。
+
+/bilisign update
+【PRO】立即强制执行一次 Bili Sign 自动更新，忽略冷却时间，使用当前配置的内容源生成签名并直接推送。
+
+/bilisign get
+【PRO】显示当前缓存的 B 站个性签名内容。
+
+/mccolor <presetSingleColor> <color1> <text...>
+/mccolor <presetDoubleColor> <color1> <color2> <text...>
+/mccolorcopy <presetSingleColor> <color1> <text...>
+/mccolorcopy <presetDoubleColor> <color1> <color2> <text...>
+【PRO】构建Minecraft彩色文字。presetSingleColor 为单色预设，包括：single（单色）, fade（慢慢变黑）, brighten（慢慢变白）；presetDoubleColor 为双色预设，包括：gradient（渐变）, random（随机渐变程度）, sine（余弦波）, binary（轮流取色）, pulse（轮流，中间加一个过渡色）。会同时输出&为前缀和§为前缀的版本。颜色color1/color2支持使用：&hex或R;G;B或颜色英文名。/mccolorcopy 命令会同时复制&为前缀的版本的文本。例：/mccolorcopy gradient &2 255;127;0 Colorful text generated by Jackal!
+
+/mcprofile <name>
+/mcprofile <name1,name2,name3,...>
+/mcprofile <uuid>
+/mcprofile <uuid1,uuid2,uuid3,...>
+获取 Minecraft 玩家档案信息。提供正版名称或UUID参数。
+
+/generate <keyword>
+生成指定的内容。下面是你可以使用的关键词：
+randint			随机整数
+random			随机小写字母数字组合
+user_agent		随机 User-Agent
+aphorism		随机名言
+poison			随机毒鸡汤
+account			随机账号
+code			随机密文
+password		随机常见密码
+card_type		随机卡类型
+card_number		随机卡号
+constellation	随机星座
+sex				随机性别
+birthday		随机生日
+english_birthday	随机生日，英文格式
+lunar_birthday	随机农历生日
+chinese_name	随机中文名
+english_allname		随机英文全名
+english_firstname	随机英文名
+english_middlename	随机英文中间名
+english_lastname	随机英文姓氏
+english_callname	随机英文称谓
+english_name		随机英文名简称
+address			随机地址（地理上）
+english_address	随机英文地址
+english_mobile	随机英文手机号
+english_state	随机美国州
+english_city	随机美国城市
+english_position	随机英文职位
+english_company		随机英文公司名
+road/street		随机道路
+email			随机假邮箱
+job				随机职业
+country			随机国家（包括英文名）
+pcgame			电脑游戏
+pegame			手机游戏
+food			食物名
+fruit			水果名
+vegetable		蔬菜名
+breakfast		早餐名
+seafood			海鲜名
+fish			鱼类名
+animal			动物名
+chinese_font	中文字体名
+interest		随机兴趣
+kfc				肯德基疯狂星期四文案
+caihongpi		随机彩虹屁
+dialog/dialogue	随机奇葩对话
+duanzi			随机段子
+tiangou			随机舔狗日记
+xiaohua			随机笑话
+qinghua			随机情话
+saohua			随机骚话
+zhanan			随机渣男语录
+
+/textdatabase get <key>
+/textdatabase query <key>
+/textdatabase copy <key>
+/textdatabase obtain <key>
+/tdb get <key>
+/tdb query <key>
+/tdb copy <key>
+/tdb obtain <key>
+/pastebin get <key>
+/pastebin query <key>
+/pastebin copy <key>
+/pastebin obtain <key>
+从文本数据库获取文本。key 为秘钥。其中 copy 会把结果存入剪贴板，obtain 会把结果存入 it 代词中。/pastebin 会使用某种客户端的算法加密你的key以减少冲突的可能性。
+
+/textdatabase set <key>
+/textdatabase update <key>
+/tdb set <key>
+/tdb update <key>
+/pastebin set <key>
+/pastebin update <key>
+文本数据库中设置文本。key 为秘钥。/pastebin 会使用某种客户端的算法加密你的key以减少冲突的可能性。
+
+/textdatabase clear <key>
+/textdatabase delete <key>
+/text selected
+输出目前选中的文本内容。
+/text copied
+输出剪贴板中的文本（非文本或空则报错）。
+
+/console max
+最大化控制台。
+/console min
+最小化控制台。
+/console fix
+把控制台视觉相关配置切到兼容预设（如关闭高级背景、恢复默认非客户区渲染等），并立即应用到当前控制台窗口。
+
+/tdb clear <key>
+/tdb delete <key>
+/pastebin clear <key>
+/pastebin delete <key>
+文本数据库中清空文本。key 为秘钥。/pastebin 会使用某种客户端的算法加密你的key以减少冲突的可能性。
+
+/privacydatabase <args...>
+/privacydb <args...>
+/pdb <args...>
+隐私数据库命令。请使用 /help pdb 命令查看详细帮助。
+
+/pdb init
+初始化数据库。请在 Privacy Database 模块中设定目录路径。 
+
+/pdb add [人名]
+添加人员信息。输入命令后开启一个控制台的交互式菜单，如果指定人名参数，则菜单中人名就被填写；然后你可以选择菜单多种的某几个数据项进行填写。选择“保存”则录入退出。
+
+/pdb delete/remove <人名>
+移除人员信息。
+
+/pdb list/enum/show/ls [id/name]
+彩色输出所有或指定人员信息，空数据会显示为 --。参数为纯数字时按 id 查询，否则按人名模糊查询；人名可以包含空格。
+
+/pdb list2d/table [id/name]
+以二维表形式彩色输出所有或指定人员信息，会按 UTF-8 视觉宽度对齐中文字符，空数据会显示为 --。参数为纯数字时按 id 查询，否则按人名模糊查询；人名可以包含空格。
+
+/pdb normalize [id/name]
+正规化所有或指定人员信息：清除各项数据中的制表符和换行符，并校验身份证号；身份证号无效时会自动清空并警告。参数为纯数字时按 id 查询，否则按人名模糊查询；人名可以包含空格。
+
+/pdb check [id/name]
+只检查并警告需要正规化的数据，不写入修改。参数为空时检查全部；参数为纯数字时按 id 查询，否则按人名模糊查询；人名可以包含空格。
+
+/pdb export [format=html] [path=output]
+导出隐私数据库。format 支持 csv、tsv、json、text、png、html；path 不填时导出到客户端 output 目录，支持 %desktop%\1.csv、%appdata%/2.png 等变量插值。
+
+/pdb count/stat/stats
+输出隐私数据库中的记录数量。
+
+/pdb keys/schema
+输出 /pdb set、/pdb upsert 和 /pdb paste 可用字段名；/pdb paste 还支持 ignore 或 * 跳过对应位置的数据。
+
+/pdb query <人名>
+查询人员的所有信息。每行都是键：值的格式。
+
+/pdb search
+根据指定信息查询人员信息。开启一个控制台交互式菜单，选择填写什么数据项筛选器，然后选择“开始筛选”筛选，然后输出结果。
+
+/pdb set <name> <key> [value]
+设置指定人员信息。value 为空时清空该项 key。
+
+/pdb upsert <name> <key> [value]
+设置指定人员信息。value 为空时清空该项 key。如果 name 不存在，则自动创建新纪录。
+
+/pdb paste <format>
+从剪贴板以指定格式导入数据，剪贴板内容中的制表符会全部替换为 1 个空格，各项数据中的换行符会被去除。format 支持命令行补全字段名，ignore 或 * 表示忽略对应位置的数据。例如一百行学号空格姓名，输入/pdb paste student_id name即可批量录入。
+
+/pdb exec <command>
+执行数据库命令。
+
+/pdb uninstall
+移除数据库。
+
+/qrcode [content...]
+根据内容生成二维码并打开。如果不写参数，则读取剪贴板内容（必须是文本类型）。
+
+/ncm <args...>
+/cloudmusic <args...>
+网易云音乐相关命令。
+
+/ncm song <keywords...>
+/ncm songex <page> <keywords...>
+/ncm songraw <keywords...>
+搜索单曲。songraw 输出原始 json 数据。
+
+/ncm songdetails/songinfo <id>
+获取单曲的详细信息。
+
+/ncm getid
+查找一首歌曲的ID。需要输入标题和作曲家字符串。
+
+/ncm clearcache
+清除封面图片缓存。output\Cover\NCM_Cache
+
+/ncm lyrics <songid>
+根据歌曲ID获取没有时间轴的完整歌词。将会异步获取。
+
+/ncm elog
+【实验性】解析并输出当前网易云ELOG内容。
+
+/ncm checkdll
+【PRO】检查 version.dll 网易云监听DLL是否被安装，如果没有被安装则安装并重新启动网易云音乐。
+
+/qqmusic <args...>
+QQ 音乐 API 相关命令。
+
+/qqmusic song <keywords...>
+/qqmusic songex <page> <keywords...>
+/qqmusic songraw <keywords...>
+/qqmusic lyric <songmid>
+使用 QQ 音乐搜索歌曲；songraw 输出 provider 原始 JSON 数据；lyric 获取歌词。
+
+/kugou <args...>
+酷狗音乐 API 相关命令。
+
+/kugou song <keywords...>
+/kugou songex <page> <keywords...>
+/kugou songraw <keywords...>
+/kugou lyric <hash>
+使用酷狗音乐搜索歌曲；songraw 输出 provider 原始 JSON 数据；lyric 获取歌词。
+
+/kuwo <args...>
+酷我音乐 API 相关命令。
+
+/kuwo song <keywords...>
+/kuwo songex <page> <keywords...>
+/kuwo songraw <keywords...>
+/kuwo lyric <rid>
+使用酷我音乐搜索歌曲；songraw 输出 provider 原始 JSON 数据；lyric 获取歌词。
+
+/gdstudio <args...>
+GD 音乐台 API 相关命令。使用均为免费，但是具有频率限制。
+
+/gdstudio search <source> <keywords...>
+/gdstudio searchraw <source> <keywords...>
+/gdstudio url <source> <id> [bitrate]
+/gdstudio pic <source> <id> [size]
+/gdstudio lyric <source> <id>
+调用 GD 音乐台 API；search 使用彩色结构化输出，searchraw 输出原始 JSON。source 支持 netease、tencent、kuwo、joox、bilibili 等，具体可用来源以服务端为准。
+
+/douyin <args...>
+抖音相关命令。
+
+/douyin login
+启用 DouyinSettings，在独立 Edge/Chrome 窗口打开抖音官网扫码登录；必要时点击登录或切换扫码登录，按官网提示完成验证。登录态仅用于抖音接收，不启用弹幕发送。关闭模块可取消。
+
+/douyin logout
+清除本机加密保存的抖音登录态，抖音直播接收自动重连为游客模式。不会退出普通浏览器中的账号。
+
+/douyin live status
+彩色输出当前抖音直播间状态，包含房间、主播、标题、开播状态、监控阶段、WSS 连接、观看人数、接收事件计数、丢弃消息、重试次数、更新时间及错误。读取后台任务的当前缓存，不额外发起查询；仅在 Live Stream 的 Platform 选择 Douyin 时可用。
+
+/douyin live info
+输出当前抖音直播间查询与弹幕连接状态的原始 JSON，包括房间信息、连接状态、缓存过期标记、各类接收能力、事件计数和已缓存的观众榜；cookie_configured 表示连接已配置登录 Cookie，guest 表示游客模式，gift_login_recommended 表示建议先登录，不输出 Cookie。适合诊断和脚本读取。
+
+/douyin live go [room]
+在浏览器打开当前配置或指定的抖音直播间。room 支持网页房间号或完整 live.douyin.com 链接，不改变当前监控房间；显式指定 room 时不要求当前平台为 Douyin。
+
+/douyin live link [room]
+输出并复制当前配置或指定的抖音直播间链接，不改变当前监控房间；room 格式与 go 相同。
+
+/douyin live title
+/douyin live gettitle
+输出当前抖音直播间缓存标题，不额外发起网络请求。
+
+/douyin live audience
+输出已缓存的抖音观众榜 JSON（昵称、UID、头像、荣耀等级、关注关系及粉丝牌状态）。没有刷新时可能为空，不表示直播间无人。接口失败原因可通过 /douyin live status 或 info 查看，不根据榜单缺席推断离场。
+
+/douyin live reception [reconnect]
+查看当前连接状态；reconnect 重新查询房间并建立接收连接，同时使旧观众请求失效。
+
+/douyin live levelsystem <list|read|save>
+list 输出抖音观众等级档案，read 从独立的 audience_profiles_douyin.json 读取，save 保存已加载的两平台档案。除 go/link 外，上述命令需要当前平台为 Douyin。
+
+/livestreaminfo
+输出当前直播间模块缓存信息。（JSON）。旧命令保留用于兼容；抖音平台建议使用 /douyin live info，友善状态摘要使用 /douyin live status。
+抖音平台下输出房间查询状态、主播、标题、原始房间号、WSS 连接和缓存是否过期；建议使用本命令确认弹幕是否已接收。
+
+
+/bili [args...]
+/bilibili [args...]
+哔哩哔哩全套命令。需要登录才能使用。输入 /bili login 或 /bilisettings 扫码登录。
+不指定参数时，进入主页。
+
+/bili login
+/bili login <nickname/uid>
+扫码登录（无参数时）。将会存储 Cookies 到 BiliSettings，请勿泄露以免被盗号。
+指定已有账号的昵称或UID时，直接切换到该账号（无需扫码）。支持Tab补全账号列表。
+
+/bili relogin
+重新扫码登录。
+
+/bili subtitles info <aid/bvid> [cid=default]
+显示指定视频分 P 的字幕轨道信息。不填 cid、填 default 或 ~ 时使用默认分 P。
+
+/bili subtitles download <aid/bvid> [cid=default] [lang=config]
+下载指定视频字幕到 output\Subtitles。语言不填或填 config 时按 BiliVideoHelper 字幕语言偏好选择。
+
+/bili subtitles open <aid/bvid> [cid=default] [lang=config]
+下载指定视频字幕并用记事本打开。
+
+/bili subtitles export <aid/bvid> <cid> <format> [lang=config] [path=desktop]
+导出指定视频字幕。format 支持 srt、lrc、sbv、txt；path 不填或填 desktop 时导出到桌面。
+
+/bili subtitles search <aid/bvid> <cid> <keyword...>
+在指定视频所有字幕轨道中搜索关键词，并彩色输出语言、时间轴与命中文本。
+
+/bili subtitles local
+彩色列出本地 output\Subtitles 已下载的字幕文件信息。
+
+/bili logout
+登出账号。清空 Cookies，并将 BiliSettings Account 切换为 Logout 状态。
+
+/bili account add
+扫码登录添加新账号。登录成功后若该账号已存在则更新Cookies，否则自动添加到账号列表。
+
+/bili account list
+列出所有已保存的Bilibili账号，当前激活账号会标注。
+
+/bili account remove <nickname/uid>
+从账号列表中移除指定账号（按昵称或UID）。如果移除的是当前激活账号，则自动登出。支持Tab补全。
+
+/bili account clear
+清空所有已保存的账号数据，并登出当前账号。
+
+/bili account detect
+自动从浏览器 Cookies 检测 Bilibili 账号（Windows）。按 Chrome/Firefox/Edge/Chromium/Opera 顺序尝试：
+若检测到的账号已在账户列表中，则更新该账号 Cookies 到客户端；
+若不在列表中，则自动添加并切换登录到该账号。
+成功时通知会提示命中的浏览器，未检测到则报错。
+
+/bili search <keyword...>
+/bili search <type> [page=1] <keyword...>
+哔哩哔哩搜索并彩色输出结果。type 支持 all、video、user、bangumi、ft、live、article、topic、photo 等；分类搜索支持翻页，输出后会提供下一页和首条结果快捷操作。
+
+/bili searchex <type> [page=1] [--order <order>] [--duration <0-4>] [--tids <tid>] [--category <id>] [--user-type <0-3>] [--order-sort <0/1>] <keyword...>
+哔哩哔哩精确搜索，可指定排序、视频时长、分区、用户类型等 API 参数。
+
+/bili searchui <type> [page=1] <keyword...>
+进入哔哩哔哩搜索交互界面，可翻页、切换类型并打开选中的视频或用户。
+
+/bili danmaku recent [ps=20] [pn=1]
+【PRO】通过创作中心接口查看最近弹幕，彩色显示发送者关系、时间、视频 BV 号、标题、弹幕内容和类型，并提供上下页命令。
+
+/bili space [uid]
+查看用户空间主页。如果不指定uid，则为当前登录账号的空间。
+
+/bili parse <shortlink>
+解析B站短链接。
+
+/bili fans
+/bili fans list [limit=100]
+/bili fans enum [limit=100]
+查看自己的粉丝列表。limit 为数量限制。如果粉丝太多，你可能因B站限制无法全部看完。【PRO】版的输出会更详细。
+
+/bili fans find <kw...>
+/bili fans findf <kw...>
+/bili fans search <limit> <kw...>
+/bili fans searchf <limit> <kw...>
+【PRO】以昵称关键字kw搜索自己的粉丝。两个带f后缀的为快速模式，找到一个很符合的结果就会直接输出并停止。search(f)可以指定搜索范围limit（表示前limit个粉丝中搜索）, find 则为B站支持的最大搜索范围（可能为1000）中搜索。findf 为前 100 个中搜索。你可以使用UID=或UID:开头搜索指定UID的用户。
+
+/bili member list [limit=100] [uid=<UID或昵称>]
+/bili member enum [limit=100] [uid=<UID或昵称>]
+/bili member find <kw...> [uid=<UID或昵称>]
+/bili member findf <kw...> [uid=<UID或昵称>]
+/bili member search <limit> <kw...> [uid=<UID或昵称>]
+/bili member searchf <limit> <kw...> [uid=<UID或昵称>]
+【PRO】查看或搜索指定用户的直播粉丝团成员。未指定 uid/user 时默认使用当前登录账号；uid= 或 user= 可填写 UID 或昵称，昵称会按 ParseBilibiliUserUID 解析。
+
+/bili guard list [limit=100] [uid=<UID或昵称>]
+/bili guard enum [limit=100] [uid=<UID或昵称>]
+/bili guard find <kw...> [uid=<UID或昵称>]
+/bili guard findf <kw...> [uid=<UID或昵称>]
+/bili guard search <limit> <kw...> [uid=<UID或昵称>]
+/bili guard searchf <limit> <kw...> [uid=<UID或昵称>]
+【PRO】查看或搜索指定用户直播间的大航海成员，会显示舰长/提督/总督、粉丝牌等级与陪伴天数。未指定 uid/user 时默认使用当前登录账号。
+
+/bili follow <uid1/name1;uid2/name2;...>
+/bili unfollow <uid1/name1;uid2/name2;...>
+/bili black <uid1/name1;uid2/name2;...>
+/bili unblack <uid1/name1;uid2/name2;...>
+/bili cancelfans <uid1/name1;uid2/name2;...>
+批量操作B站用户关系。参数用英文分号分隔，可使用UID或昵称；使用昵称时必须与搜索结果100%匹配。follow关注UP主，unfollow取消关注，black拉黑用户，unblack取消拉黑，cancelfans踢出粉丝（解除对方粉丝关系）。follow/black在多目标时会优先使用B站批量接口。
+
+/bili blacks [limit=20] [page=1]
+查看B站黑名单用户列表。limit为每页数量（最大50），page为页码；彩色输出序号、昵称、等级、UID、拉黑时间差和拉黑时刻。无参数且黑名单超过20人时进入交互式分页：←→或A/D翻页，Home/End跳转首尾页，U输入序号取消拉黑，Esc退出。
+
+/bili fav folders [uid=self]
+彩色输出指定用户创建的收藏夹列表，显示 MLID、FID、创建者 UID、公开/私密状态和视频数量。uid 不填时使用当前登录账号。
+
+/bili favorite folders [uid=self]
+彩色输出指定用户创建的收藏夹列表，显示 MLID、FID、创建者 UID、公开/私密状态和视频数量。uid 不填时使用当前登录账号。
+
+/bili fav list <media_id/name...> [ps=20] [pn=1] [order=mtime]
+分页彩色输出指定收藏夹内容。media_id 可填收藏夹 MLID 或收藏夹名称，名称会按当前账号收藏夹模糊匹配；ps 最大 20；order 支持 mtime、view、pubtime。
+
+/bili favorite list <media_id/name...> [ps=20] [pn=1] [order=mtime]
+分页彩色输出指定收藏夹内容。media_id 可填收藏夹 MLID 或收藏夹名称，名称会按当前账号收藏夹模糊匹配；ps 最大 20；order 支持 mtime、view、pubtime。
+
+/bili fav add <aid/bvid/link> <media_id/name...>
+将指定 B 站视频收藏到目标收藏夹。media_id 可填收藏夹 MLID 或收藏夹名称，名称会按当前账号收藏夹模糊匹配；需要当前账号已登录。
+
+/bili favorite add <aid/bvid/link> <media_id/name...>
+将指定 B 站视频收藏到目标收藏夹。media_id 可填收藏夹 MLID 或收藏夹名称，名称会按当前账号收藏夹模糊匹配；需要当前账号已登录。
+
+/bili fav del <aid/bvid/link> <media_id/name...>
+从指定收藏夹取消收藏指定 B 站视频。media_id 可填收藏夹 MLID 或收藏夹名称，名称会按当前账号收藏夹模糊匹配；需要当前账号已登录。
+
+/bili favorite del <aid/bvid/link> <media_id/name...>
+从指定收藏夹取消收藏指定 B 站视频。media_id 可填收藏夹 MLID 或收藏夹名称，名称会按当前账号收藏夹模糊匹配；需要当前账号已登录。
+
+/bili video <aid/bid/link>
+查看B站视频信息。会进入一个可交互页面。
+
+/bili video <aid/bid/link> summary
+使用人工智能总结视频信息。
+
+/bili video <aid/bid/link> comment
+使用人工智能生成并发送一条类似的评论。
+
+/bili video <aid/bid/link> gencomment
+使用人工智能生成一条类似的评论。仅生成不发送。
+
+/bili comment add [type=1] <oid> <content...>
+为指定评论区添加一条评论。type 为评论区类型代码（例如视频为1, 此时 oid 为 avid），oid 为目标评论区id。
+
+/bili comment reply [type=1] <oid> <root> <content...>
+为指定评论区添加一条二级评论（仅二级）。root为要回复的评论的 rpid。
+
+/bili comment reply2 [type=1] <oid> <root> <parent> <content...>
+为指定评论区添加一条大于二级的评论。root为要回复的评论所在的楼层的 rpid。parent 为要回复的评论的 rpid。
+
+/bili comment recv [page=1]
+【PRO】查看“回复我的”消息列表。page 为页码（每页固定显示若干条），用于快速浏览近期收到的评论回复，并显示每条回复的时间与距今时间差。
+
+/bili comment recvui
+【PRO】进入交互式“回复我的”界面。会显示每条回复的时间与距今时间差；支持方向键选择、回车直接回复、R 刷新、Q/Esc 退出。回复输入支持 cancel 或 /cancel 取消。
+
+/bili comment search <type> <oid> <keywords...>
+在指定评论区搜索包含关键词的评论，每页最多输出 10 条命中的评论本身，不展开其上下级；如果刚好达到 10 条，则支持交互输入下一页继续搜索。keywords 支持空格，且搜索不区分大小写。
+
+/bili comment list/enum <type> <oid> [count=20] [page=1] [sort=1]
+/bili comment list/enum <oid>
+枚举评论区（单层，虽然可以显示部分子评论，但不会显示完整，分页）。type 为评论区类型代码（例如视频为1, 此时 oid 为 avid），oid 为目标评论区id。count 为每页数量，page 为页码，sort 为排序。
+
+/bili comment listall <type> <oid> [sort=1]
+枚举评论区（单层，虽然可以显示部分子评论，但不会显示完整）。type 为评论区类型代码（例如视频为1, 此时 oid 为 avid），oid 为目标评论区id，sort 为排序。
+
+/bili comment tree <type> <oid> [sort=1]
+枚举评论区（多层）。type 为评论区类型代码（例如视频为1, 此时 oid 为 avid），oid 为目标评论区id，sort 为排序。
+
+/bili comment like <type> <oid> [rpid1;rpid2;rpid3;...]
+/bili comment unlike <type> <oid> [rpid1;rpid2;rpid3;...]
+/bili comment dislike <type> <oid> [rpid1;rpid2;rpid3;...]
+/bili comment undislike <type> <oid> [rpid1;rpid2;rpid3;...]
+给若干评论点赞/取消赞/点踩/取消踩。type 为评论区类型代码（例如视频为1, 此时 oid 为 avid），oid 为目标评论区id，rpid 为目标评论rpid。rpid 不填时，代表所有评论。
+
+
+/bili comment delete <type> <oid> [rpid1;rpid2;rpid3;...]
+删除若干评论。type 为评论区类型代码（例如视频为1, 此时 oid 为 avid），oid 为目标评论区id，rpid 为目标评论rpid。rpid 不填时，代表所有评论。
+
+/bili comment topmost <type> <oid> [rpid1;rpid2;rpid3;...]
+/bili comment untopmost <type> <oid> [rpid1;rpid2;rpid3;...]
+置顶/取消置顶评论。。type 为评论区类型代码（例如视频为1, 此时 oid 为 avid），oid 为目标评论区id, rpid 为目标评论rpid，支持并发置顶多个目标评论 （未成功）。rpid 不填时，代表所有评论。
+
+
+/bili dynamic list/enum
+/bili dynamic list/enum <uid> [limit=10] [offset_dynamic_id=0]
+枚举编号为 uid 的用户动态。limit 表示最大数量。如果填写offset_dynamic_id，则从编号为offset_dynamic_id的动态开始枚举。
+
+/bili dynamic search <uid> <keywords...>
+在指定用户动态中搜索包含关键词的动态，每页最多输出 10 条命中结果；如果刚好达到 10 条，则支持交互输入下一页继续搜索。keywords 支持空格，且搜索不区分大小写。
+
+/bili dynamic likes <uid> [limit=8]
+/bili dynamic unlikes <uid> [limit=8]
+给指定用户动态点赞/取消点赞，最多 limit 个动态。
+
+/bili contribution [uid=own] [ps=20]
+/bili contribution list [uid=self] [ps=20] [pn=1]
+分页枚举指定用户的稿件列表。uid 如果不填则是当前登录用户；ps 为每页数量；pn 为页码。未指定页码时会输出分页命令提示，指定页码时会输出当前页、上一页和下一页命令。
+
+/bili contribution search <uid> <keywords...>
+在指定用户稿件中搜索标题包含关键词的稿件，每页最多输出 10 条命中结果；如果刚好达到 10 条，则支持交互输入下一页继续搜索。keywords 支持空格，且搜索不区分大小写。
+
+/bili tag query <avid/bid/link...>
+该命令已被废弃。
+
+/bili live
+/bili live feed/recommend [limit]
+获得推荐的直播间列表。limit 为数量限制。
+
+/blc <content...>
+/bili live addchatter <room_id> <content...>
+/bili live chatter <content...>
+/bili live leetchatter <content...>
+向 room_id 直播间发送弹幕（现为入队异步发送）。如果 room_id 填为 ~ ，则会使用 LiveStream 模块中的 Room ID。/bili live leetchatter 会先将文本交给 Clipboard Tweaks 模块处理再入队。
+
+/bili live cq
+/bili live cq list
+/bili live cq show
+/bili live cq display
+显示直播弹幕发送队列信息。
+
+/bili live clcq
+/bili live cq clear
+/bili live cq pause
+/bili live cq resume
+/bili live cq add <msg...>
+/bili live cq direct <msg...>
+直播弹幕发送队列控制。clear 等价于 clcq；pause/resume 暂停或继续队列；add 入队；direct 立即发送不入队。
+
+/bili live go [roomId=~]
+/bili live link [roomId=~]
+go 打开直播间网页。link 仅复制链接。如果 roomId 不填，则取 LiveStream 模块的 Room ID。go 与 switch 成功使用的直播间号会记录到 Records，并用于后续房间号自动补全。
+
+/bili live following
+查询自己已关注的所有 up 的直播状态。
+
+/bili live audience [roomId=livestream]
+输出指定直播间的在线观众信息，最多输出 20 位观众。如果 roomId 不填或填 ~，则取 LiveStream 模块的 Room ID。
+成功取得空名单时显示 No Online Audience；查询失败或只取得部分数据时显示获取失败，不再将失败误报为无人在线。
+
+/audiencetracker status [uid/nickname=all]
+/audiencetracker present [uid/nickname=all]
+/audiencetracker trace <uid/nickname>
+/audiencetracker remove <uid/nickname>
+/audiencetracker add <uids/nicknames> <rooms...>
+/audiencetracker reload
+/audiencetracker config
+Audience Tracker 控制命令。status 输出目标用户当前状态、所在直播间与最近最多 20 条弹幕；present 只输出当前在线目标；trace 打开 Present 目标所在直播间；remove 从当前配置移除目标；add 添加一个新目标组，用户和房间均使用英文分号分隔；reload 在 Config Source=Config File 时重新加载配置文件；config 彩色列举当前有效配置和目标组，不显示按钮及界面元数据。
+
+/bili live likeauds [roomId=~] [limit=5]
+/bili live likeauds2 [roomId=~] [limit=5]
+给现在的直播间观众的动态点赞。limit 为点赞的动态数量。
+
+/bili live host [uid=~]
+/bili live hostinfo [uid=~]
+获取主播信息。uid 不填或为 ~ 时查询当前选中直播间的主播。
+
+/bili live fetch [limit=100]
+/bili live chat [limit=100]
+获取并输出当前直播间弹幕列表的前limit个。
+
+/bili live fetchraw [limit=100]
+获取并输出当前直播间弹幕列表的原始 JSON 数据，便于调试弹幕字段结构。
+
+/bili live setroom
+仅在 LiveStream 未设置房间号时使用，自动填充为自己的直播间号。切换直播间请使用 /bili live switch。
+
+/bili live switch <roomId> [force|auto]
+切换 LiveStream 直播间。会输出更详细的主播/标题/分区反馈并弹出通知；仅在检测到风险项时输出风险提示；force 直接切换；auto 自动调整冲突配置并备份到 Records。
+消息流模式下 auto 保留 Gift Check，关闭自定义礼物触发器和礼物默认命令；旧版轮询仍关闭 Gift Check。switch back 会恢复备份的配置。
+
+/bili live switch back
+切回自己的直播间，并恢复上次 auto 调整的配置。
+
+/bili live mod list
+/bili live mod add <name1/uid1;name2/uid2;...>
+/bili live mod remove <name1/uid1;name2/uid2;...>
+枚举、批量任命或撤销自己直播间的房管。remove 的目标参数支持根据已缓存房管自动补全；房管列表会按直播间缓存到 output/Cache/BiliLiveRoomModerators.json。
+
+/bili live info [roomId=~]
+获得直播间原始信息JSON。
+
+/bili live status
+彩色输出 LiveStream 当前选中直播间的状态。仅 Room ID 为 0 时自动填入自己的房间；仅查询本人直播间时获取并显示账号诊断、封禁/权限恢复时间及最新违规记录，不切换当前房间。
+
+/bili live mylink
+复制自己已创建的直播间链接，不改变 LiveStream 当前房间。
+
+/bili live mygo
+在浏览器打开自己已创建的直播间，不改变 LiveStream 当前房间。
+
+/bili live getmytitle
+获取自己的直播间标题。
+
+/bili live getmyarea
+获取自己的直播间分区。
+
+/bili live mystatus
+获取自己的直播间状态、账号诊断及最新违规记录。
+
+/bili live myaudience
+获取自己的直播间在线观众信息。
+
+/bili live likemyauds [limit=5]
+/bili live likemyauds2 [limit=5]
+给自己直播间观众的动态点赞。limit 为每位观众点赞的动态数量；第二种方式后台执行。需要已有本人直播间，不切换当前房间。
+
+/bili live fetchmine [limit=100]
+/bili live mychat [limit=100]
+获取并输出自己的直播间弹幕，需要已有本人直播间，不切换当前房间。
+
+/bili live fetchmineraw [limit=100]
+输出自己直播间弹幕的原始 JSON，需要已有本人直播间，不切换当前房间。
+
+/bili live reception [reconnect]
+查看当前直播消息接收方式、连接状态、心跳、重连和消息数量；reconnect 重新建立消息流连接。Auto 模式回退时会显示 Legacy，固定消息流模式失败时只重连。
+抖音平台下显示房间信息、WSS 连接和弹幕接收状态；reconnect 重新查询并建立抖音弹幕连接。
+
+/bili live violation [page=1] [pageSize=6]
+彩色输出自己直播间的违规记录列表。page 为页码，pageSize 为每页数量。
+
+/bili live create
+为自己创建一个直播间。
+
+/bili live settitle <title...>
+【PRO】设置自己直播间的标题为 title，与 LiveStream 当前选中的房间无关。
+
+/bili live gettitle [roomId=~]
+/bili live title [roomId=~]
+获取直播间标题。
+
+/bili live areas
+查看所有直播分区及其ID。
+
+/bili live area [roomId=~]
+/bili live getarea [roomId=~]
+获取当前选中或指定直播间的分区。area 仅用于查询，修改分区请使用 setarea。使用 /bili live areas 查看所有分区。
+
+/bili live setarea <area_id/area_name>
+设置自己直播间的分区，与当前选中的房间无关。可填分区ID或分区名。分区名将自动模糊匹配（命中规则：相似度>0.8，或>0.6且领先第二名>0.2）；若匹配失败会输出候选分区。使用 /bili live areas 查看所有分区。
+设置成功后会同步主播模式的分区选择，并记入最近五个历史分区。
+
+/bili live start [area=current]
+/bili live startsilent [area=current]
+【PRO】在自己的直播间开播，与 LiveStream 当前选中的房间无关。area 为分区ID，不填时使用自己直播间的当前分区。startsilent 不输出推流码及开播成功提示。
+
+/bili live stop
+【PRO】关闭自己的直播，与 LiveStream 当前选中的房间无关。通过本命令主动停播不会触发 Streamer 的异常断流警告。
+
+/bili live levelsystem list
+枚举等级系统所有的观众档案数据。
+
+/bili live levelsystem save
+立即保存等级系统所有的观众档案数据。
+
+/bili live mute <uid/name> <duration_flag>
+禁言指定的直播间用户。duration_flag可以填写：
+	0/current: 本场直播。
+	-1/permenant: 永久。
+	
+/bili live muted
+查看直播间已禁言列表。
+	
+/bili live unmute <uid/name>
+取消指定用户的禁言。
+
+/bili opus <id>
+阅读一个专栏。
+
+/bili components <uid> [preset=for_speak]
+查用户成分。uid 为用户ID。preset 为预设。
+for_speak: 只讲述，不输出。
+normal:	讲述并输出。
+
+
+/bili cookies
+查看 Cookies。请勿泄露以免被盗号。
+
+/bili setcookies [cookies.../cookiesjson...]
+设置 Cookies 的必要项。如果只填前两项参数，则会提示分别输入 DedeUserID, DedeUserID__ckMd5, SESSDATA, bili_jct, sid。
+
+
+
+/bilinickname <uid>
+/bilinicknames <uid1;uid2;...>
+查询B站用户昵称。
+
+/biliuid <nickname>
+/biliuid1 <nickname>
+根据一个用户昵称反查用户UID。如果找不到精确的就输出相似的。/biliuid如果遇到空回复会多尝试几次，/biliuid1并不会。
+
+/bilivideohelper <args...>
+/bvh <args...>
+Bili Video Helper shell commands. Alias: /bvh.
+开启 `Load Comment Stats` 后，视频数据加载完成会在后台预加载评论区和用户关系，并缓存到 Records.json；新视频会话或关闭模块会清理旧评论缓存。
+
+/bvh status
+彩色输出 BiliVideoHelper 上一次呈现的视频会话数据，包括 BVID、当前分P、视频倍速、视频链接、封面 URL、封面纹理、点赞/投币/收藏状态、统计数据、UP 主与视频歌词匹配信息。
+
+/bvh setrate [value=1.0] [mode=set]
+设置 BiliVideoHelper 的 Video Rate 倍速信息，用于字幕、视频歌词及弹幕时间轴同步；不会操作网页或桌面播放器本身的倍速。
+value 必须为正有限数，默认 1.0。mode 可填 set（保持设定，默认）或 temp（仅当前视频分P，切换视频、分P或关闭模块后恢复原设定）。
+命令自动修改 Video Rate 配置项；重置快捷键会将其设为 1.0，并取消临时模式。
+
+/bvh setpart [p=1]
+设置当前视频正在跟踪的分P，默认 P1；按对应 CID 加载字幕和弹幕，不依赖分P标题，也不会操作播放器跳转。
+需要已识别的活动视频，p 必须为存在的正整数分P；Next Part Hotkey / Prev Part Hotkey 可增减分P，并通知当前跟踪的 P 序号。
+
+/bvh cover [path...=output\]
+导出当前 BiliVideoHelper 视频封面到指定路径；未指定时保存到 output 文件夹。
+
+/bvh subtitles info
+显示当前 BiliVideoHelper 视频的字幕轨道信息。
+
+/bvh subtitles download [lang=config]
+下载当前视频字幕到 output\Subtitles。语言不填或填 config 时按配置项选择。
+
+/bvh subtitles open [lang=config]
+下载当前视频字幕并用记事本打开。
+
+/bvh subtitles export <format> [lang=config] [path=desktop]
+导出当前视频字幕。format 支持 srt、lrc、sbv、txt；path 不填或填 desktop 时导出到桌面。
+
+/bvh subtitles search <keyword...>
+在当前视频所有字幕轨道中搜索关键词，并彩色输出时间轴与命中文本。
+
+/bvh like
+为最新会话视频点赞。
+
+/bvh unlike
+取消最新会话视频点赞。
+
+/bvh coin [amount=2] [like=true]
+为最新会话视频投币；amount 为 1 或 2，like 表示是否同时点赞。
+
+/bvh link
+生成 https://www.bilibili.com/video/bvxxxxxx 分享链接并复制到剪贴板。
+
+/bvh share
+生成带【视频标题-哔哩哔哩】前缀的分享文本并复制到剪贴板。
+
+/bvh space
+打开最新会话视频 UP 主空间。
+
+/bvh uploader
+查看最新会话视频 UP 主数据，输出格式同 /biliprofile。
+
+/bvh comment <content...>
+在最新会话视频下发表评论；请求前输出视频 BV 号和标题，请求后输出并弹出结果通知。
+
+/bvh search <keyword...>
+在最新会话视频的全部评论和子评论中搜索关键词，按评论树结构输出并用粉色高亮关键词；仅用于保留树结构的未命中父评论会显示为灰色。
+
+/bvh find <limit> <keyword...>
+和 /bvh search 相同，但最多输出 limit 条命中的评论。
+
+/bvh finduser <uid1/name1;uid2/name2;...>
+在最新会话视频评论区搜索指定用户的所有评论；UID 精确匹配优先，昵称支持包含式模糊匹配并排在后面，子评论命中时保留灰色父评论和树状缩进。
+
+/bvh findfans [limit=100]
+在最新会话视频评论区筛选粉丝（含互相关注）的评论，最多输出 limit 条命中评论并保留必要父评论。
+
+/bvh findfollow [limit=100]
+在最新会话视频评论区筛选关注的人（含互相关注）的评论，最多输出 limit 条命中评论并保留必要父评论。
+
+/bvh cstat
+输出最新会话视频评论区统计数据，包括评论总数、楼中楼占比、粉丝占比、关注的人占比、互相关注占比、@ 评论占比和屏蔽词占比。
+/bilifollowgraph export [path...=output\]
+异步导出当前 BiliFollowGraph 的完整黑底关注图到指定路径；未指定时保存到 output 文件夹，文件名为 `BiliFollowGraph_自己的昵称_总节点数_YYYYMMDD.png`，导出完成后会弹出成功通知。
+/bilihot [limit]
+显示B站热搜。
+
+/bilisuggest <keyword>
+显示关于关键词 keyword 的哔哩哔哩搜索建议。一次会输出很多。
+
+/bilivideo <aid/bid/link>
+输出指定B站视频相关信息。
+
+/bilivideocover <get/download/forward> <aid/bid/link>
+B站视频封面提取。
+get输出图片链接，download下载至output\Cover，forward直接在浏览器在线查看此图片。
+
+/biliprofile [uid1;uid2;...]
+/biliprofiles <uid1;uid2;...>
+获取指定B站用户完整档案。
+
+/download <url...>
+开始一个下载任务。url必须以http开头。
+
+/download list
+打开 Download HUD 模块。
+
+/search [text...]
+搜索相关内容，可以在命令行中交互。
+
+/searchai [text...]
+搜索相关内容，可以在命令行中交互。且每一个条目都会用AI简短地总结。
+
+/list
+/modules
+/module list
+列出所有模块及相关信息。
+
+/module <params...>
+模块相关命令。
+
+/module hide <moduleName/id>
+从 ClickGUI (Dropdown/Neverlose/Imgui) 隐藏模块。支持模块名称和ID的模糊查找。
+
+/module show <moduleName/id>
+从 ClickGUI (Dropdown/Neverlose/Imgui) 显示模块。支持模块名称和ID的模糊查找。
+
+/module showall
+将 ClickGUI 中所有已隐藏模块恢复为显示。
+
+/module hidedefault
+将所有默认隐藏的模块（未出现在 ClickGUI 上的模块）恢复为隐藏状态。
+
+/module hidden
+枚举当前在 ClickGUI 中被隐藏的所有模块。
+
+/module query <moduleName/id>
+模糊查找匹配的模块及其描述。如果想要查询模块配置，请使用 /config search 命令。
+
+/extension
+显示扩展管理命令用法。name 使用扩展 ID 或名称，可包含空格；先精确匹配 ID 和名称，再查找唯一的部分匹配，多项匹配时列出候选 ID。扩展开关与扩展注册的模块开关分别管理。原生扩展可以注册主命令、子命令和类型化参数，并可向现有命令追加帮助、补全或 before/after 行为；使用 /help <command> 查看扩展提供的命令说明。
+
+/extension list [ps=20] [pn=1]
+分页列出已知市场扩展与本地扩展。首次使用时异步读取市场目录，提示加载后稍后重复命令。ps 为每页数量（1～1000），pn 从 1 开始；可写 /extension list 20 2 或 /extension list ps=20 pn=2。
+
+/extension installed [ps=20] [pn=1]
+分页列出已安装扩展，具有开关的扩展优先，同组内本地扩展优先；支持离线查询。
+
+/extension enabled [ps=20] [pn=1]
+分页列出已安装且保存状态为启用的扩展，具有开关的扩展优先。待重启的状态可通过 info 查看。
+
+/extension install <name...>
+将指定扩展及其依赖加入异步安装队列。知道准确 ID 时可直接安装，无需先读取市场列表；安装结果通过客户端通知显示，首次安装后即可使用。
+
+/extension uninstall <name...>
+预约删除已安装扩展，重启客户端后生效；保留对应模块的配置。
+
+/extension update <name...>
+异步检查并下载指定市场扩展的新版本，重启客户端后应用。可通过通知查看结果；本地导入扩展通过重新导入更新。
+
+/extension search <keyword...>
+搜索已知扩展的 ID、名称、作者、双语描述和标签，关键词可包含空格。首次使用时异步读取市场，加载后重复命令查看完整结果。
+
+/extension enable <name...>
+保存指定扩展的启用状态，重启客户端后生效。
+
+/extension disable <name...>
+保存指定扩展的禁用状态，重启客户端后生效。无开关的资源组件可使用 uninstall 删除。
+
+/extension info <name...>
+查看扩展 ID、名称、版本、市场版本、作者、描述、依赖、标签、开关及待重启状态和错误信息。
+
+/extension disableall
+禁用所有已安装且具有开关的扩展，重启客户端后应用；输出已修改、无需修改和失败的数量。
+
+/extension enableall
+启用所有已安装且具有开关的扩展，重启客户端后应用；输出已修改、无需修改和失败的数量。
+
+/arraylist [params...]
+模块列表相关命令。不带参数时，切换 Arraylist 模块开关状态。
+
+/arraylist hide <moduleName/id>
+将指定模块在 Arraylist 中隐藏（修改模块配置项 hidden）。支持模糊匹配和模块ID。
+
+/arraylist show <moduleName/id>
+将指定模块在 Arraylist 中显示（修改模块配置项 hidden）。支持模糊匹配和模块ID。
+
+/arraylist showall
+将所有在 Arraylist 中被隐藏的模块恢复为显示（即 hidden=false）。
+
+/arraylist hidden
+枚举当前在 Arraylist 中被隐藏的所有模块。
+
+
+/listmods [hproc/name/pid]
+/listmodules [hproc/name/pid]
+启用枚举模块（指DLL等）功能。如果参数不填，则是模块配置中的进程。
+
+
+/load <dllpath...>
+加载指定位置的DLL。
+
+/unload <dllname>
+卸载已加载的DLL。
+
+
+
+/msbanner [path...]
+按 Metasploit 字符画格式彩色输出内容。若不填 path 则读取剪贴板文本；剪贴板为空或非文本格式会报错。
+
+/msbanners
+预览所有 Metasploit 字符画。
+
+
+/toggledownfall
+切换晴雨状态。
+
+/weather <clear/rain/thunder/snow/sandstorm>
+切换天气状态。
+
+/string [content...]
+为 it 赋值字符串。
+
+/string2 [content...]
+为 it 赋值字符串。但会弹出一个高级输入框让你编辑。content 将作为输入框的初始内容。
+
+/string3 [content...]
+为 it 赋值字符串。但会弹出一个聊天框让你编辑。content 将作为输入框的初始内容。
+
+/copystr [content...]
+复制字符串，但先弹出一个高级输入框让你编辑。content 作为输入框的初始内容。
+
+/str <params...>
+字符串功能。params 为相关参数。
+
+/str ui
+【PRO】进入交互式字符串编辑器。支持剪贴板、it、转义、分词、替换、混淆、标点、字母、简繁、删除、过滤、拼接、Romaji、反转、字符切分、撤销/重做和加密保存编辑器状态。
+
+/str size [content=it...]
+获取字符串长度与字符数。
+
+/str transform <method> [args...]
+字符串转换命令系列。下文的 [content=it...] 省略时优先读取 it；如果 it 不是字符串，则读取剪贴板文本。
+
+/str transform lower [content=it...]
+字符串转小写。
+
+/str transform upper [content=it...]
+字符串转大写。
+
+/str transform reverse [content=it...]
+字符串反转。注意基本单位为字符而不是字节。
+
+/str transform swap_case [content=it...]
+交换字符串大小写。
+
+/str transform annoycase [content=it...]
+混写字符串大小写。
+
+/str transform remove <substr> [content=it...]
+移除子串。
+
+/str transform replace <old> <new> [content=it...]
+替换字符串。
+
+/str transform split <sep> [content=it...]
+分隔字符串。
+
+/str transform join <sep> [content=it...]
+在字符串每个字符间添加字符。
+
+/str transform del_punct [content=it...]
+删除字符串标点符号。
+
+/str transform punct_cut_line [content=it...]
+根据字符串标点符号换行。
+
+/str transform to_eng_punct [content=it...]
+将字符串的标点符号全部改为英文标点。
+
+/str transform to_chn_punct [content=it...]
+将字符串的标点符号全部改为中文标点。
+
+/str transform cut_word_to_lines [content=it...]
+使用 CppJieba 扩展分词后，每个部分作为新的一行输出。首次使用自动下载扩展，安装后无需联网。
+
+/str transform cut_word_to_spaces [content=it...]
+使用 CppJieba 扩展分词后，用空格连接输出。首次使用自动下载扩展，安装后无需联网。
+
+/str transform cut_word_to_list [content=it...]
+使用 CppJieba 扩展分词后，以 JSON 字符串列表输出。首次使用自动下载扩展，安装后无需联网。
+
+/str transform cut_char_to_lines [content=it...]
+将每个字符作为新的一行输出。
+
+/str transform cut_char_to_spaces [content=it...]
+在每个字符中间加入空格输出。
+
+/str transform cut_char_to_list [content=it...]
+切分字符并以 JSON 字符串列表输出。
+
+/str transform romaji [content=it...]
+将日语平假名、片假名转换为罗马音。
+
+/str transform deromaji [content=it...]
+将字符串中的罗马音转换为平假名。
+
+/str transform more_punct [content=it...]
+给文本每隔几个字符添加随机中文标点。
+
+/str transform c_char_array [content=it...]
+将字符串转换为 C char 数组，非 ASCII 内容按 UTF-8 字节输出。
+
+/str transform c_wchar_array [content=it...]
+将字符串转换为 C wchar_t 数组。
+
+/str transform double [content=it...]
+将文本中的每个字符重复一次。
+
+/str transform simp_to_trad [content=it...]
+简体转繁体，等效于 /translateoffline s t。
+
+/str transform trad_to_simp [content=it...]
+繁体转简体，等效于 /translateoffline t s。
+
+/str transform simp_to_hk [content=it...]
+简体转香港繁体，等效于 /translateoffline s hk。
+
+/str transform simp_to_tw [content=it...]
+简体转台湾繁体，等效于 /translateoffline s tw。
+
+/str transform simp_to_jp [content=it...]
+简体转日本字，等效于 /translateoffline s jp。
+
+/str transform obfuscate <mode> [content=it...]
+使用 mode 模式混淆字符串。
+
+/str transform quote [content=it...]
+添加双引号。
+
+/str transform unquote [content=it...]
+移除首尾双引号。
+
+/str transform escape [content=it...]
+转义字符串。例如将换行符替换为\n（写成这样）。
+
+/str transform unescape [content=it...]
+反转义字符串。
+
+/str transform escape_html [content=it...]
+转义字符串。但是是 HTML 转义规则。
+
+/str transform unescape_html [content=it...]
+反转义字符串。但是是 HTML 转义规则。
+
+/str transform extract_ext [content=it...]
+提取文件路径扩展名。
+
+/str transform del_ext [content=it...]
+去除文件路径扩展名。
+
+/str transform filter [content=it...]
+对字符串进行屏蔽词过滤。
+
+/str transform cut_words [content=it...]
+中文分词。使用 CppJieba 扩展的独立 DLL 和配套词典；首次使用自动下载，安装后无需联网。下载完成前暂用双字切分，安装完成后重新执行即可。tokens 是兼容别名。
+
+/str transform cut_words_bili [content=it...]
+旧分词命令的兼容入口，现同样使用 CppJieba 扩展，缺少时自动下载。cut_bili 是兼容别名。
+
+/test [args...]
+测试命令。用于开发者调试。
+
+/report <hprocess/hwnd/path>
+/report <hprocess/hwnd/path> <description>
+/report <hprocess/hwnd/path> <closeText> <description>
+举报系统。
+向 Windows Error Reporting (WER) 提交一条错误报告。目标可以是进程句柄/窗口句柄表达式或可执行文件路径。
+示例：
+ /report it
+ /report 1234 "Game Client"
+ /report "C:\\Windows\\System32\\notepad.exe" "Close" "Notepad"
+ 
+/alarm <params...>
+闹钟相关命令。主要供 Alarm 模块和 Windows 计划任务自动调用。
+
+/alarm fire <id>
+触发指定闹钟。计划任务闹钟和客户端闹钟都会通过该命令执行响铃和动作。
+
+/alarm sync
+异步同步 Windows 计划任务到 Alarm 列表。
+
+/alarm list
+列出当前保存在 Records.json 中的闹钟。
+
+/triggers <params...>
+触发器相关命令。
+
+/triggers add <name> [condition...]
+创建触发器任务。如果 condition 不填则为空任务（永不触发）。任务名称不得重复。
+免费版最多创建 6 个任务，专业版无限制。
+
+/triggers rename <name> <newName>
+重命名任务。
+
+/triggers remove <name>
+删除任务。
+
+/triggers interval <name> [seconds]
+查看或设置任务的条件检查冷却时间（秒）。不填则输出当前值。
+
+/triggers enable <name>
+/triggers disable <name>
+启用或禁用任务。
+
+/triggers list
+/triggers info
+展示所有任务的信息（名称、状态、属性、检查间隔、条件），彩色表格输出。
+禁用的任务排在后面，以灰色显示。
+
+/triggers attrib
+输出所有支持的属性说明。
+
+/triggers attrib <name>
+输出指定任务的所有属性。
+
+/triggers attrib <name> <flags...>
+切换任务的属性。支持以下标志（每次可组合多个）：
+  default       - 无冷却时间及限制
+  cooldown [s]  - 触发后冷却 s 秒（不填则使用配置默认值）
+  once          - 执行一次后自动禁用任务
+  once_remove   - 执行一次后自动删除任务
+  enabled       - 启用任务
+  disabled      - 禁用任务
+  enable_start  - 客户端每次启动时自动启用该任务
+
+/triggers condition <name> [condition...]
+查看或设置触发器的条件。不填则输出当前值。
+条件由若干组件构成，组件之间为 AND 关系：
+  on <YYYY-M-D|YYYY/M/D>        - 指定日期触发（月/日支持1~2位数字）
+  on <weekdays>                  - 指定星期触发，多个用逗号分隔，例如 Mon,Wed,Fri
+  at <H:mm|HH:mm|HH:mm:ss>      - 指定时间点触发（小时支持1~2位数字）
+  during [dateStart] <timeStart> [dateEnd] <timeEnd>
+                                 - 在时间段内持续触发，日期可选
+  in <month_spec>[,<month_spec>...]
+                                 - 指定月份触发（OR关系）。支持月份数字（1-12）、月份英文名/缩写（Jan/January等）、YYYY-M 或 YYYY/MonthName 指定年月，例如：2026/4,2027-Feb,October
+  when <event>                   - 事件发生时触发
+  unless <event>                 - 事件未发生时触发
+  
+支持的事件（event）：
+  process_exists <pid|procname>  - 指定进程存在，支持进程ID和进程名。进程名可以不加.exe，不区分大小写
+  process_ge <min> <procname>    - 指定进程数量 >= min
+  process_le <max> <procname>    - 指定进程数量 <= max
+  file_exists <path>             - 指定文件存在（含空格需加双引号）
+  file_found <filename>          - Everything 搜索完全匹配文件名
+  module_enabled <expr>          - 模块启用（& 表示与，| 表示或）。请填写去除空格的模块英文名称。大小写不区分。
+  module_disabled <expr>         - 模块禁用（& 表示与，| 表示或）
+  keybind_pressed <keybinds>     - 按键组合按下（逗号分隔，例如 LCtrl,LAlt,L）
+  keybind_released <keybinds>    - 按键组合按下并释放
+  bili_live_chatter <contains|is|startswith|endswith> <text>
+                                 - 最近一条直播间弹幕满足条件（不区分大小写）
+  jackal_output <command...> contains <keyword>
+                                 - 执行客户端命令并检查输出中是否包含关键词（不区分大小写）
+								   如果command/keyword包含空格，则需要使用英文双引号。
+                                   注意：仅捕获 Jackal 原生命令通过 cout 输出的内容（如 /triggers list、/help 等）；
+                                   系统命令（echo、dir 等通过 cmd.exe 执行的命令）的输出不会被捕获
+
+/triggers action <name> [action...]
+查看或设置任务的执行动作。不填则输出当前值。
+支持以下动作格式（只能选一种）：
+  command <cmd...>    - 执行客户端命令
+  run <cmdline...>    - 异步执行 cmd 命令
+  runps <cmdline...>  - 异步执行 PowerShell 命令
+
+/triggers perform <name>
+无视条件，立即执行指定任务的 action，并触发相关事件（once 属性会导致禁用等）。
+
+/triggers execute <name>
+无视条件，立即执行指定任务的 action，不触发相关事件。
+
+/triggers clear
+清除所有触发器任务。
+
+/triggers clear enabled
+清除所有已启用的触发器任务。
+
+/triggers clear disabled
+清除所有已禁用的触发器任务。
+
+/triggers check <condition...>
+立即评估给定条件，输出 true 或 false，不执行任何动作。可用于调试条件语法。
+
+/gamedetector known [path=config|<KnownGameList.bin>]
+读取并彩色格式化输出 KnownGameList 中的游戏可执行文件名。省略 path 或使用 path=config 时读取 Game Detector 配置路径；也可指定其他 KnownGameList.bin，带空格的路径需要使用双引号。
+
+/gamedetector refresh
+忽略检测冷却并立即更新一次 Game Detector 状态；模块未启用时不会自动开启。
+
+/gamedetector status
+彩色输出 Game Detector 模块状态、检测来源、翻译模式以及当前 Steam 和非 Steam 候选。
+
+/steam <args...>
+Steam相关命令。
+
+/steam games
+输出 Steam 注册表 Apps 下的游戏二维表，包含 AppID、中文名、是否安装、是否运行、是否更新
+
+/steam installed
+输出 Steam 注册表 Apps 下的已安装游戏二维表，包含 AppID、中文名、是否安装、是否运行、是否更新
+
+/steam running
+输出 Steam 注册表 Apps 下的正在运行游戏二维表，包含 AppID、中文名、是否安装、是否运行、是否更新
+
+/antirecall qq list [date=current] [ps=100] [pn=1]
+专业版反撤回模块：按月份分页输出 QQ 图片撤回候选。date 支持 current、~、all、* 或 YYYY-MM（也可写 YYYY/M）。
